@@ -103,7 +103,7 @@ if ('IntersectionObserver' in window) {
       see.unobserve(e.target); e.target.classList.add('in-view');
       setTimeout(() => e.target.classList.remove('glide', 'in-view'), 1300);
     }), { rootMargin: '0px 0px -6% 0px' });
-    document.querySelectorAll('.band>.in,run-with-pradeep').forEach(p => {
+    document.querySelectorAll('.band>.in,.gamecard').forEach(p => {
       if (p.getBoundingClientRect().top > innerHeight) { p.classList.add('glide'); see.observe(p); }
     });
   }

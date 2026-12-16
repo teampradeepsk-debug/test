@@ -1,0 +1,72 @@
+/* Card glow: large, soft pools of color drifting beneath frosted glass.
+   Layers, bottom to top: pools, frosted veil, grain, then the card's own content (never moves).
+   Only transform, translate and scale animate, so the browser never repaints the cards. */
+
+.band > .in, .gamecard { isolation: isolate; }
+#times, #news, #career { --link: light-dark(#9a000e, #ff9a86); }   /* slightly deeper red labels, for contrast */
+
+.pools {
+  /* light cards */
+  --p1: light-dark(#ffcb3d, #a30010); --p2: light-dark(#ff8a4a, #b3420f);
+  --p3: light-dark(#f26a55, #560f0b); --p4: light-dark(#ffb06a, #7a1a08);
+  --veil: light-dark(#fff3e0a6, #1d070599);
+  position: absolute; inset: 0; z-index: -1;
+  overflow: hidden; border-radius: inherit;
+  pointer-events: none; contain: strict;
+}
+#story .pools, #mentoring .pools {        /* deep red cards */
+  --p1: #cc0013; --p2: #d9480f; --p3: #8f000c; --p4: #b3420f;
+  --veil: light-dark(#4a09078f, #1c0504a6);
+}
+.red .pools, .gamecard .pools {           /* bright red cards */
+  --p1: #ff6a1f; --p2: #7a0009; --p3: #f0851f; --p4: #cc0013;
+  --veil: light-dark(#98000eab, #4d0509a6);
+}
+
+/* Each pool fades out along a soft curve, so no edge ever shows */
+.pools i {
+  position: absolute; width: 95%; height: min(78%, 820px);
+  background: radial-gradient(closest-side,
+    var(--c),
+    color-mix(in srgb, var(--c) 78%, transparent) 25%,
+    color-mix(in srgb, var(--c) 42%, transparent) 50%,
+    color-mix(in srgb, var(--c) 13%, transparent) 75%,
+    transparent);
+  /* Sideways, up-and-down and breathing run at different speeds and turn around gently:
+     an endless wander with no seam and no spin. */
+  animation:
+    pool-x var(--x) cubic-bezier(.37, 0, .63, 1) var(--d) infinite alternate,
+    pool-y var(--y) cubic-bezier(.37, 0, .63, 1) var(--d) infinite alternate,
+    pool-size var(--z) cubic-bezier(.37, 0, .63, 1) var(--d) infinite alternate;
+  animation-play-state: paused;
+}
+.pools i:nth-child(1) { --c: var(--p1); --x: 19s; --y: 27s; --z: 23s; --d: -7s;  left: -30%; top: -22%; }
+.pools i:nth-child(2) { --c: var(--p2); --x: 25s; --y: 21s; --z: 31s; --d: -16s; right: -32%; top: 8%; }
+.pools i:nth-child(3) { --c: var(--p3); --x: 29s; --y: 23s; --z: 27s; --d: -11s; left: -24%; bottom: -8%; }
+.pools i:nth-child(4) { --c: var(--p4); --x: 22s; --y: 31s; --z: 25s; --d: -20s; right: -28%; bottom: -26%; }
+
+@keyframes pool-x    { from { transform: translateX(-14%); } to { transform: translateX(40%); } }
+@keyframes pool-y    { from { translate: 0 -16%; }           to { translate: 0 24%; } }
+@keyframes pool-size { from { scale: .92; }                  to { scale: 1.14; } }
+.pools i:nth-child(even) { animation-direction: alternate-reverse; }
+
+/* Frosted veil with a very fine, still grain */
+.pools::after {
+  content: ""; position: absolute; inset: 0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .04 0 0 0 0 .02 0 0 0 -1.5 1.02'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)' opacity='.12'/%3E%3C/svg%3E") 0 0 / 180px,
+    var(--veil);
+}
+
+/* Moves only while the card is on screen (card-glow.js adds .on) */
+.pools.on i { animation-play-state: running; will-change: transform, translate, scale; }
+.still .pools i,                                               /* the page's Pause button */
+.glow-hold .pools i { animation-play-state: paused; }          /* while scrolling or playing the game */
+
+@media (max-width: 680px) {                                    /* phones: three pools, taller cards */
+  .pools i { width: 135%; height: min(60%, 620px); }
+  .pools i:nth-child(2) { top: 26%; }
+  .pools i:nth-child(4) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .pools i { animation: none !important; } }
+@media (prefers-reduced-transparency: reduce), (forced-colors: active), print { .pools { display: none; } }

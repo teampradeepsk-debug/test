@@ -140,7 +140,7 @@ figcaption{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-
 </div></div></section>
 
 <!-- The game lives in run-with-pradeep.js. Move this line to move the game. -->
-<run-with-pradeep id="game"></run-with-pradeep>
+<div class="gamecard"><run-with-pradeep id="game"></run-with-pradeep></div>
 
 <style>
 #mentoring{background:var(--deep);color:var(--cream)}
@@ -210,14 +210,14 @@ body{background:light-dark(#ffc48c,#240605);padding-bottom:calc(var(--lane-h) + 
 .sky i:nth-child(4){right:-35vmax;top:60vmax;background:radial-gradient(closest-side,light-dark(#b3000fd9,#a30010a6),#b3000f00)}
 .band,.band.red,#story,#mentoring{background:none;padding:clamp(12px,1.8vw,24px) max(3.4vw,12px)}
 .tick+style+.band{padding-top:clamp(28px,4vw,56px)}
-.band>.in,run-with-pradeep{position:relative;max-width:1240px;border-radius:clamp(22px,3vw,36px);border:1px solid var(--edge);background:var(--glass);box-shadow:0 24px 60px -24px #5a08006b,inset 0 1px 0 #ffffff8c,inset 0 0 40px #ffffff1f}
+.band>.in,.gamecard{position:relative;max-width:1240px;border-radius:clamp(22px,3vw,36px);border:1px solid var(--edge);background:var(--glass);box-shadow:0 24px 60px -24px #5a08006b,inset 0 1px 0 #ffffff8c,inset 0 0 40px #ffffff1f}
 /* a soft sheen across each panel; only the menu and lane blur what is behind them, which keeps scrolling light */
 .band>.in::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,#ffffff2e 0,#ffffff00 22% 68%,#ffffff1a 100%)}
-.band>.in>*{position:relative}
+.band>.in>:not(.pools){position:relative}
 .band>.in{padding:clamp(28px,5vw,72px) clamp(20px,4.6vw,68px)}
 #story>.in,#mentoring>.in{background:linear-gradient(150deg,light-dark(#7c0b0ba8,#3d0806b8),var(--glassdark) 60%);--edge:#ffd9b84d;box-shadow:0 24px 60px -24px #3a050080,inset 0 1px 0 #ffffff4d}
-.red>.in,run-with-pradeep{background:linear-gradient(150deg,var(--glassred),light-dark(#b80d12c7,#6b0a0cb3));--edge:#ffd9b859;box-shadow:0 24px 60px -24px #5a08008c,inset 0 1px 0 #ffffff59}
-run-with-pradeep{overflow:hidden;width:calc(100% - 2*max(3.4vw,12px));margin:clamp(12px,1.8vw,24px) auto}
+.red>.in,.gamecard{background:linear-gradient(150deg,var(--glassred),light-dark(#b80d12c7,#6b0a0cb3));--edge:#ffd9b859;box-shadow:0 24px 60px -24px #5a08008c,inset 0 1px 0 #ffffff59}
+.gamecard{overflow:hidden;width:calc(100% - 2*max(3.4vw,12px));margin:clamp(12px,1.8vw,24px) auto}
 form{background:linear-gradient(160deg,#fffaf0,#ffefd9);border:1px solid #ffffffb3;border-radius:24px;box-shadow:inset 0 1px 0 #fff}
 input,select,textarea{border-radius:12px;background:#ffffffd9}
 .btn{border-radius:999px;transition:transform .35s cubic-bezier(.16,1,.3,1),background-position .35s,filter .2s}.btn:hover{transform:translateY(-2px)}.btn:active{transform:scale(.97)}
@@ -243,7 +243,9 @@ nav a{padding:0 13px;border-radius:99px;font-size:16px;transition:background .3s
 .glide{opacity:0;transform:translateY(70px) scale(.965);transition:opacity .9s ease-out,transform 1.1s cubic-bezier(.16,1,.3,1)}.glide.in-view{opacity:1;transform:none}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root{--glass:light-dark(#fff3e0f2,#1d0705f2);--glassdark:#4a0907f2;--glassred:#a5000ff2}nav{background:#5a0709f2}}
 @media(prefers-reduced-transparency:reduce){:root{--glass:var(--bg);--glassdark:#4a0907;--glassred:#a5000f}nav{background:#5a0709}nav,.lane8{-webkit-backdrop-filter:none;backdrop-filter:none}}
+.gamecard run-with-pradeep{background:none}
 </style>
+<link rel="stylesheet" href="card-glow.css">
 <script src="mascot.js"></script>
 <script src="run-with-pradeep.js"></script>
 <script>{
@@ -295,4 +297,5 @@ el.animate([{transform:'translateX(-48px) skewX(-8deg)'},{transform:'none'}],{du
 if(!calm&&'IntersectionObserver' in window){const see=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){see.unobserve(e.target);fx(e.target)}}),{threshold:.05});
 document.querySelectorAll('h2,.lead,.end,.num,.bar i,.rec figure,#clock').forEach(e=>see.observe(e))}
 }</script>
-<script src="scroll.js"></script></body></html>
+<script src="scroll.js"></script>
+<script src="card-glow.js"></script></body></html>
