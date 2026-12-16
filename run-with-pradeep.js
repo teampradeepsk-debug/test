@@ -1,0 +1,443 @@
+/* Run with Pradeep: the browser game. Uses the cheetah from mascot.js. */
+(() => {
+'use strict';
+if (!window.customElements || customElements.get('run-with-pradeep')) return;
+
+/* ---------- Settings you can change ---------- */
+const SET = {
+  startSpeed: 330,   // how fast a run begins
+  topSpeed: 760,     // fastest it ever gets
+  speedUp: 7,        // speed gained each second
+  jump: 880,         // jump strength
+  gravity: 2600,
+  perMeter: 40       // track length drawn for one meter
+};
+const C = { red:'#cc0013', deep:'#560f0b', ink:'#330906', cream:'#fff3e0', gold:'#f6b335', goldDark:'#d98e1c',
+            belly:'#ffe9c4', peach:'#ffdcb8', yellow:'#ffcb3d', cone:'#ff7420' };
+const SAVE = 'run-with-pradeep-best';
+
+/* ---------- Markup and styles (shadow DOM keeps them away from the page) ---------- */
+const HTML = `
+<style>
+:host{display:block;color:#fff3e0;background:linear-gradient(120deg,#8f000c,#cc0013 55%);font:17px/1.5 "Helvetica Neue",Helvetica,Arimo,Arial,sans-serif;color-scheme:light}
+:host([hidden]){display:none}
+*{box-sizing:border-box}
+.wrap{max-width:1200px;margin:auto;padding:clamp(40px,6vw,80px) 0}
+.pad{padding:0 max(5vw,18px)}
+h2{margin:0;font-size:clamp(34px,4.8vw,54px);font-weight:700;line-height:1.02;letter-spacing:-.045em}
+p{margin:0}
+.intro{margin:12px 0 22px;max-width:60ch}
+.stage{position:relative;overflow:hidden;border-radius:6px;background:#fff3e0;color:#330906;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:pan-y}
+.stage.live{touch-action:none;cursor:pointer}
+canvas{display:block;width:100%}
+.hud{position:absolute;top:12px;right:16px;display:flex;gap:20px;text-align:right;font-size:14px;line-height:1.15;pointer-events:none}
+.hud b{display:block;font-size:clamp(20px,2.6vw,28px);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.toast{position:absolute;top:14px;left:16px;padding:7px 13px;border-radius:4px;background:#cc0013;color:#fff3e0;font-weight:700;pointer-events:none;max-width:48%}
+.panel{position:absolute;inset:0 46% 0 0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:12px;padding:56px 0 20px clamp(16px,4vw,44px)}
+.panel strong{font-size:clamp(24px,3.6vw,42px);line-height:1.04;letter-spacing:-.04em}
+[hidden]{display:none!important}
+button{min-height:48px;padding:8px 22px;border:0;border-radius:4px;background:#cc0013;color:#fff;font:700 17px/1.2 "Helvetica Neue",Helvetica,Arimo,Arial,sans-serif;cursor:pointer}
+button:hover{background:#a8000f}
+.under{display:flex;flex-wrap:wrap;gap:12px 26px;align-items:center;margin-top:16px}
+.under p{flex:1 1 320px}
+.under button{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
+.under button:hover{background:#ffffff22}.under button:disabled{opacity:.55;cursor:default}
+label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+input{width:22px;height:22px;margin:0;accent-color:#ffcb3d}
+kbd{font:inherit;font-weight:700}
+:focus-visible{outline:3px solid #ffcb3d;outline-offset:3px}
+.panel :focus-visible{outline-color:#330906}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:600px){.stage{border-radius:0}.edge{padding:0}.hud{top:8px;right:12px;gap:14px;font-size:13px}.toast{top:8px;left:10px;padding:5px 10px;font-size:14px}.panel{gap:8px;padding:48px 0 12px 18px;font-size:15px;line-height:1.35;inset:0 42% 0 0}.panel button{padding:8px 16px}}
+</style>
+<section aria-labelledby="title"><div class="wrap">
+  <div class="pad"><h2 id="title">Run with Pradeep</h2>
+  <p class="intro">Clear the hurdles and cones. Can you last 800 meters, Pradeep's race?</p></div>
+  <div class="pad edge"><div class="stage" id="stage" tabindex="0" role="group" aria-label="Cheetah running game. Press Space or the up arrow to jump.">
+    <canvas id="cv" aria-hidden="true"></canvas>
+    <div class="hud" aria-hidden="true"><span>Distance<b id="dist">0 m</b></span><span>Best<b id="best">0 m</b></span></div>
+    <div class="toast" id="toast" aria-hidden="true" hidden></div>
+    <div class="panel" id="panel"><strong id="head">On your marks</strong><p id="text">Jump to stay in the race.</p><button id="go" type="button">Start running</button></div>
+  </div></div>
+  <div class="pad"><div class="under">
+    <p>Press <kbd>Space</kbd> or <kbd>↑</kbd> to jump, or tap on a phone. Hold for a longer jump. <kbd>P</kbd> pauses.</p>
+    <label><input type="checkbox" id="easy">Relaxed pace</label>
+    <button id="pause" type="button" disabled>Pause</button>
+  </div></div>
+  <div class="sr" id="say" role="status" aria-live="polite"></div>
+</div></section>`;
+
+/* ---------- Small drawing helpers ---------- */
+const TAU = Math.PI * 2;
+function dot(g, x, y, rx, ry, fill, rot) { g.beginPath(); g.ellipse(x, y, rx, ry === undefined ? rx : ry, rot || 0, 0, TAU); g.fillStyle = fill; g.fill(); }
+function ring(g, x, y, rx, ry, fill, w) { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fillStyle = fill; g.fill(); g.lineWidth = w || 2.4; g.strokeStyle = C.ink; g.stroke(); }
+function path(g, pts, w, color) { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.lineWidth = w; g.strokeStyle = color; g.stroke(); }
+function box(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+
+/* ---------- The OTTAM cheetah. (0,0) is the ground under its feet; it faces right. ---------- */
+function legPose(p) {
+  const a = .22 + .9 * Math.cos(p), b = a - (.22 + 1.3 * Math.max(0, -Math.sin(p)));
+  const kx = 15 * Math.sin(a), ky = 15 * Math.cos(a);
+  return { kx, ky, fx: kx + 15 * Math.sin(b), fy: ky + 15 * Math.cos(b), r: -b * .55 };
+}
+function drawLeg(g, hx, hy, L, far) {
+  const pts = [[hx, hy], [hx + L.kx, hy + L.ky], [hx + L.fx, hy + L.fy]];
+  path(g, pts, 14.5, C.ink);
+  path(g, pts, 10, far ? C.goldDark : C.gold);
+  dot(g, hx + L.kx * .75 + 1, hy + L.ky * .75, 1.9, 1.9, C.ink);
+  dot(g, hx + (L.kx + L.fx) / 2 - 1.5, hy + (L.ky + L.fy) / 2, 1.7, 1.7, C.ink);
+  g.save(); g.translate(hx + L.fx + 3, hy + L.fy + 1); g.rotate(L.r);
+  ring(g, 1, 0, 9, 5.2, far ? C.peach : C.belly);
+  path(g, [[5, -2], [5.6, 1.5]], 1.4, C.ink); g.restore();
+}
+function drawArm(g, sx, sy, up, bend, far) {
+  const ex = sx + 12 * Math.sin(up), ey = sy + 12 * Math.cos(up), f = up + bend;
+  const hx = ex + 11 * Math.sin(f), hy = ey + 11 * Math.cos(f);
+  path(g, [[sx, sy], [ex, ey], [hx, hy]], 12.5, C.ink);
+  path(g, [[sx, sy], [ex, ey], [hx, hy]], 8.4, far ? C.goldDark : C.gold);
+  dot(g, (sx + ex) / 2, (sy + ey) / 2 + 1, 1.6, 1.6, C.ink);
+  ring(g, hx, hy, 5.6, 5.4, far ? C.peach : C.belly, 2.2);
+}
+/* mood: run | jump | oops | win */
+function drawCheetah(g, x, y, size, o) {
+  const p = o.phase, t = o.time, mood = o.mood;
+  g.save(); g.translate(x, y); g.scale(size, size); g.lineJoin = g.lineCap = 'round';
+  let A, B, hip;
+  if (mood === 'jump') { A = { kx: 13, ky: 6, fx: 22, fy: 17, r: -.35 }; B = { kx: -9, ky: 11, fx: -22, fy: 14, r: .9 }; hip = -30; }
+  else if (mood === 'run') { A = legPose(p); B = legPose(p + Math.PI); hip = -Math.max(A.fy, B.fy, 22) - 6; }
+  else { A = { kx: -3, ky: 14, fx: -7, fy: 29, r: 0 }; B = { kx: 3, ky: 14, fx: 5, fy: 29, r: 0 }; hip = -35; }
+  g.translate(0, hip);
+
+  /* tail */
+  const pts = [], still = o.still ? .25 : 1, lift = mood === 'jump' ? 12 : 0;
+  for (let i = 0; i <= 12; i++) {
+    const k = i / 12;
+    pts.push([-12 - 43 * k + 9 * k * k, -7 - 30 * k * k + lift * k - 3 + Math.sin(t * 9 - k * 4.2) * 10 * k * still]);
+  }
+  path(g, pts, 11.5, C.ink); path(g, pts, 7.2, C.gold);
+  path(g, pts.slice(6, 8), 7.2, C.ink); path(g, pts.slice(9), 8.4, C.ink);
+
+  const swing = mood === 'run' ? Math.cos(p) : 0;
+  /* far limbs */
+  if (mood === 'win') drawArm(g, 17, -29, 2.5, .25, true);
+  else if (mood === 'oops') drawArm(g, 17, -28, .9, 1.5, true);
+  else drawArm(g, 16, -27, (mood === 'jump' ? 1.2 : .25 + .6 * swing), 1.25, true);
+  drawLeg(g, 5, 0, B, true);
+  drawLeg(g, -4, 0, A, false);
+
+  /* shorts, then the red singlet */
+  box(g, -17, -10, 35, 17, 7); g.fillStyle = C.deep; g.fill(); g.lineWidth = 2.4; g.strokeStyle = C.ink; g.stroke();
+  dot(g, 0, -33, 18, 8, C.gold);
+  g.beginPath(); g.moveTo(-13, -38); g.quadraticCurveTo(-13, -30, -21, -27); g.quadraticCurveTo(-22, -12, -18, -4);
+  g.quadraticCurveTo(0, 0, 19, -4); g.quadraticCurveTo(23, -12, 22, -27); g.quadraticCurveTo(14, -30, 14, -38); g.closePath();
+  g.fillStyle = C.red; g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(-17.4, -7); g.quadraticCurveTo(0, -3, 18.6, -7); g.lineWidth = 2; g.strokeStyle = C.cream; g.stroke();
+  g.fillStyle = C.cream; g.font = '800 10.5px "Helvetica Neue",Helvetica,Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('OTTAM', .5, -16.5, 36);
+
+  /* near arm stays to the side so the name shows */
+  if (mood === 'win') { path(g, [[-35, -44], [-43, -24], [-38, -44]], 2.6, C.red); ring(g, -42, -18, 8.5, 8.5, C.yellow, 2.4); dot(g, -42, -18, 4.6, 4.6, C.goldDark); drawArm(g, -18, -27, -2.2, -.2, false); }
+  else if (mood === 'oops') drawArm(g, -18, -27, -.9, -1.4, false);
+  else drawArm(g, -18, -26, (mood === 'jump' ? -1.3 : -1.05 - .4 * swing), mood === 'jump' ? .6 : 1, false);
+
+  /* head */
+  g.translate(4, -58); g.rotate(mood === 'jump' ? -.08 : mood === 'run' && !o.still ? Math.sin(p * 2) * .03 : 0);
+  ring(g, -17, -21, 9.5, 9.5, C.gold); dot(g, -17, -20, 5, 5, C.ink);
+  ring(g, 18, -22, 9, 9, C.gold); dot(g, 18, -21, 4.6, 4.6, C.ink);
+  ring(g, 0, 0, 30, 27, C.gold, 2.6);
+  [[-5, -21, 2.3], [4, -22, 2.1], [-12, -16, 2.2], [0, -15, 1.9], [11, -17, 2], [-21, -8, 2.3], [-24, 1, 2], [-20, 9, 2.2], [-13, 17, 1.9], [26, -5, 1.6]]
+    .forEach(s => dot(g, s[0], s[1], s[2], s[2] * .85, C.ink));
+  dot(g, 8, 11.5, 15, 10.5, C.belly);
+  /* dark tear marks, from the inner corner of each eye to the mouth */
+  g.lineWidth = 3.2; g.strokeStyle = C.ink;
+  g.beginPath(); g.moveTo(1, 1); g.quadraticCurveTo(-5, 8, -3.5, 17); g.stroke();
+  g.beginPath(); g.moveTo(15, 1); g.quadraticCurveTo(21, 8, 19, 16); g.stroke();
+  /* eyes */
+  const blink = !o.still && mood === 'run' && (t % 3.4) < .12;
+  [[-6, -3], [20, -4]].forEach((e, i) => {
+    const ex = e[0], ey = e[1]; g.lineWidth = 2.8; g.strokeStyle = C.ink;
+    if (mood === 'win' || blink) { g.beginPath(); g.arc(ex, ey + 2, 6, Math.PI * 1.12, Math.PI * 1.88); g.stroke(); }
+    else if (mood === 'oops') { const d = i ? -1 : 1; g.beginPath(); g.moveTo(ex - 5 * d, ey - 5); g.lineTo(ex + 4 * d, ey); g.lineTo(ex - 5 * d, ey + 5); g.stroke(); }
+    else {
+      ring(g, ex, ey, i ? 6.4 : 7.4, 8.6, '#fff', 2); dot(g, ex + 1.4, ey + .4, 5, 6.8, '#9a4a0b'); dot(g, ex + 1.8, ey + .4, 3.5, 5.2, C.ink);
+      dot(g, ex + .2, ey - 2.8, 2, 2.2, '#fff'); dot(g, ex + 3.2, ey + 3, 1, 1, '#fff');
+    }
+  });
+  /* nose and mouth */
+  g.beginPath(); g.moveTo(4, 4.5); g.quadraticCurveTo(8.5, 2.6, 13, 4.5); g.quadraticCurveTo(11, 9.6, 8.5, 9.8); g.quadraticCurveTo(6, 9.6, 4, 4.5); g.fillStyle = C.ink; g.fill();
+  g.lineWidth = 2; g.strokeStyle = C.ink;
+  if (mood === 'jump' || mood === 'win') { g.beginPath(); g.moveTo(2, 12.5); g.quadraticCurveTo(8.5, 14, 15, 12.5); g.quadraticCurveTo(13, 21, 8.5, 21); g.quadraticCurveTo(4, 21, 2, 12.5); g.fillStyle = '#8f1a1a'; g.fill(); g.stroke(); dot(g, 8.5, 18, 3, 1.8, '#ff8f80'); }
+  else if (mood === 'oops') { g.beginPath(); g.moveTo(3, 16.5); g.quadraticCurveTo(6, 13, 8.5, 16); g.quadraticCurveTo(11, 19, 14, 15.5); g.stroke(); }
+  else { g.beginPath(); g.moveTo(1.5, 12.5); g.quadraticCurveTo(5, 17, 8.5, 12.5); g.quadraticCurveTo(12, 17, 15.5, 12.5); g.moveTo(8.5, 9.5); g.lineTo(8.5, 12.5); g.stroke(); }
+  g.restore();
+}
+
+/* ---------- The mascot from mascot.js, pre-drawn as frames so the game stays fast.
+   Until the frames are ready, or if that file is missing, drawCheetah above is used. ---------- */
+const FR = { run: [], jump: [], oops: [], win: [] }, FRAME = 512;
+let framesAsked = false;
+function loadFrames() {
+  if (framesAsked || !window.Ottam || !Ottam.frame) return;
+  framesAsked = true;
+  const jobs = [];
+  for (let i = 0; i < 14; i++) jobs.push(['run', i, 'sprinting', i / 14 * .56]);
+  jobs.push(['jump', 0, 'sprinting', .235], ['oops', 0, 'tired', .6]);
+  for (let i = 0; i < 12; i++) jobs.push(['win', i, 'celebrating', i / 12 * 1.64]);
+  const next = () => {                                   // one at a time, to keep scrolling smooth
+    const j = jobs.shift(); if (!j) return;
+    const img = new Image();
+    img.onload = () => { const c = document.createElement('canvas'); c.width = c.height = FRAME; c.getContext('2d').drawImage(img, 0, 0, FRAME, FRAME); FR[j[0]][j[1]] = c; setTimeout(next, 8); };
+    img.onerror = () => setTimeout(next, 8);
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(Ottam.frame(j[2], j[3], FRAME));
+  };
+  next();
+}
+function drawMascot(g, x, y, size, o) {
+  const set = FR[o.mood], n = { run: 14, jump: 1, oops: 1, win: 12 }[o.mood];
+  let ready = 0; for (let i = 0; i < n; i++) if (set[i]) ready++;
+  if (ready < n) return drawCheetah(g, x, y, size, o);
+  const i = o.mood === 'run' ? Math.floor(((o.phase / TAU) % 1) * 14) : o.mood === 'win' && !o.still ? Math.floor(o.time / 1.64 * 12) % 12 : 0;
+  const s = .285 * size, cx = o.mood === 'oops' ? 345 : o.mood === 'win' ? 320 : 340;
+  g.drawImage(set[i], x - (cx - 39) * s, y - 514 * s, 562 * s, 562 * s);
+}
+
+/* ---------- Obstacles ---------- */
+const KINDS = {
+  hurdle: { w: 42, h: 54 }, cone: { w: 30, h: 40 }, cones: { w: 60, h: 40 }
+};
+function drawCone(g, x, y) {
+  g.lineJoin = 'round'; g.lineWidth = 2.4; g.strokeStyle = C.ink;
+  g.beginPath(); g.moveTo(x + 5, y - 5); g.lineTo(x + 12, y - 39); g.lineTo(x + 18, y - 39); g.lineTo(x + 25, y - 5); g.closePath(); g.fillStyle = C.cone; g.fill();
+  g.beginPath(); g.moveTo(x + 8, y - 18); g.lineTo(x + 10, y - 28); g.lineTo(x + 20, y - 28); g.lineTo(x + 22, y - 18); g.closePath(); g.fillStyle = C.cream; g.fill();
+  g.beginPath(); g.moveTo(x + 5, y - 5); g.lineTo(x + 12, y - 39); g.lineTo(x + 18, y - 39); g.lineTo(x + 25, y - 5); g.closePath(); g.stroke();
+  box(g, x, y - 7, 30, 7, 2.5); g.fillStyle = '#d9520c'; g.fill(); g.stroke();
+}
+function drawHurdle(g, x, y) {
+  g.lineCap = g.lineJoin = 'round';
+  [[x + 6, x + 1], [x + 36, x + 31]].forEach(l => { path(g, [[l[0], y - 44], [l[0], y - 2], [l[1] + 11, y - 2]], 5.5, C.ink); path(g, [[l[0], y - 44], [l[0], y - 2], [l[1] + 11, y - 2]], 2, '#e9d6bf'); });
+  box(g, x, y - 54, 42, 15, 3); g.fillStyle = '#fff'; g.fill();
+  g.save(); g.clip(); g.fillStyle = C.red; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(x + 2 + i * 15, y - 39); g.lineTo(x + 9 + i * 15, y - 54); g.lineTo(x + 16 + i * 15, y - 54); g.lineTo(x + 9 + i * 15, y - 39); g.fill(); } g.restore();
+  box(g, x, y - 54, 42, 15, 3); g.lineWidth = 2.4; g.strokeStyle = C.ink; g.stroke();
+}
+
+/* ---------- The game ---------- */
+class RunWithPradeep extends HTMLElement {
+  connectedCallback() {
+    if (this.ready) { this.listen(); return; }
+    this.ready = true;
+    const root = this.attachShadow({ mode: 'open' }); root.innerHTML = HTML;
+    this.el = {}; root.querySelectorAll('[id]').forEach(n => { this.el[n.id] = n; });
+    this.g = this.el.cv.getContext('2d');
+    this.state = 'ready'; this.time = 0; this.phase = 0; this.seen = true; this.frame = 0; this.last = 0; this.bits = [];
+    this.bests = this.load(); this.clear(); this.showBest();
+
+    const E = this.el;
+    E.go.addEventListener('click', () => { if (this.state === 'paused') this.resume(); else this.start(); });
+    E.pause.addEventListener('click', () => { if (this.state === 'paused') this.resume(); else this.halt(); });
+    E.easy.addEventListener('change', () => { this.showBest(); if (this.state === 'running') this.halt(); if (this.state === 'paused') { this.state = 'ready'; this.clear(); this.panel('On your marks', 'Pace changed. Ready for a fresh run?', 'Start running'); E.pause.disabled = true; E.pause.textContent = 'Pause'; } this.draw(); });
+    E.stage.addEventListener('pointerdown', e => {
+      if (this.state !== 'running' || e.button > 0) return;
+      e.preventDefault(); E.stage.focus({ preventScroll: true }); this.press();
+    });
+    E.stage.addEventListener('contextmenu', e => { if (this.state === 'running') e.preventDefault(); });
+
+    this.onKey = e => {
+      const inside = e.composedPath().includes(this), running = this.state === 'running';
+      if (e.ctrlKey || e.metaKey || e.altKey || (!inside && !running)) return;
+      const from = e.composedPath()[0];
+      if (!inside && from instanceof Element && from.closest('input,textarea,select,button,a,[contenteditable]')) return;
+      const jump = e.code === 'Space' || e.code === 'ArrowUp';
+      if (jump) {
+        if (e.code === 'Space' && from instanceof Element && from.matches('button,input')) { if (e.repeat) e.preventDefault(); return; }
+        e.preventDefault();
+        if (e.repeat) return;
+        if (running) this.press(); else if (this.state === 'paused') this.resume(); else this.start();
+      } else if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) {
+        if (running) this.halt(); else if (this.state === 'paused' && e.code === 'KeyP') this.resume();
+      }
+    };
+    this.onUp = e => { if (!e.code || e.code === 'Space' || e.code === 'ArrowUp') this.held = false; };
+    this.onHide = () => { if (document.hidden) this.halt(); };
+    this.onBlur = () => this.halt();
+    this.motion = matchMedia('(prefers-reduced-motion: reduce)');
+    this.onMotion = () => { this.calm = this.motion.matches; if (this.calm) { this.bits = []; this.shake = 0; } this.draw(); this.wake(); };
+    this.calm = this.motion.matches;
+    this.sizer = new ResizeObserver(() => this.fit());
+    this.looker = new IntersectionObserver(es => { this.seen = es[es.length - 1].isIntersecting; if (this.seen) this.wake(); else this.halt(); });
+    this.listen(); this.fit();
+    const near = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { near.disconnect(); loadFrames(); } }, { rootMargin: '1200px' }); near.observe(this);
+  }
+  listen() {
+    addEventListener('keydown', this.onKey); addEventListener('keyup', this.onUp); addEventListener('pointerup', this.onUp); addEventListener('pointercancel', this.onUp);
+    addEventListener('blur', this.onBlur); document.addEventListener('visibilitychange', this.onHide);
+    if (this.motion.addEventListener) this.motion.addEventListener('change', this.onMotion);
+    this.sizer.observe(this.el.stage); this.looker.observe(this.el.stage); this.wake();
+  }
+  disconnectedCallback() {
+    if (this.state === 'running') this.halt();
+    removeEventListener('keydown', this.onKey); removeEventListener('keyup', this.onUp); removeEventListener('pointerup', this.onUp); removeEventListener('pointercancel', this.onUp);
+    removeEventListener('blur', this.onBlur); document.removeEventListener('visibilitychange', this.onHide);
+    if (this.motion.removeEventListener) this.motion.removeEventListener('change', this.onMotion);
+    this.sizer.disconnect(); this.looker.disconnect(); cancelAnimationFrame(this.frame); this.frame = 0;
+  }
+
+  /* saved bests: one for each pace */
+  load() { try { const v = JSON.parse(localStorage.getItem(SAVE)) || {}; return { normal: Math.max(0, +v.normal || 0), easy: Math.max(0, +v.easy || 0) }; } catch (e) { return { normal: 0, easy: 0 }; } }
+  save() { try { localStorage.setItem(SAVE, JSON.stringify(this.bests)); } catch (e) { /* private browsing: the best lasts until the page closes */ } }
+  get mode() { return this.el.easy.checked ? 'easy' : 'normal'; }
+  showBest() { this.el.best.textContent = this.bests[this.mode] + ' m'; }
+  say(s) { this.el.say.textContent = s; }
+  toast(s, sec) { this.el.toast.textContent = s; this.el.toast.hidden = false; this.toastEnd = this.time + sec; }
+  panel(h, t, b) { const E = this.el; E.panel.hidden = false; E.head.textContent = h; E.text.textContent = t; E.go.textContent = b; E.stage.classList.remove('live'); }
+
+  clear() {
+    this.run = 0; this.y = 0; this.vy = 0; this.air = false; this.held = false; this.want = 0; this.off = 1;
+    this.things = []; this.gap = 520; this.shake = 0; this.passed = false; this.bits = []; this.won = false; this.mark = 0; this.did800 = false;
+    this.speed = this.mode === 'easy' ? 250 : SET.startSpeed; this.startBest = this.bests[this.mode];
+  }
+  start() {
+    if (this.state === 'running' || (this.state === 'over' && performance.now() - this.overAt < 450)) return;
+    this.clear(); this.state = 'running'; const E = this.el;
+    E.panel.hidden = true; E.toast.hidden = true; E.pause.disabled = false; E.pause.textContent = 'Pause'; E.dist.textContent = '0 m';
+    E.stage.classList.add('live'); E.stage.focus({ preventScroll: true }); this.say('Go!'); this.last = 0; this.wake();
+  }
+  halt() {
+    if (this.state !== 'running') return;
+    this.state = 'paused'; this.held = false; this.el.pause.textContent = 'Resume'; this.panel('Paused', 'Take a breath.', 'Keep running'); this.say('Paused at ' + this.meters + ' meters.'); this.draw();
+  }
+  resume() {
+    this.state = 'running'; this.want = 0; const E = this.el; E.panel.hidden = true; E.pause.textContent = 'Pause'; E.stage.classList.add('live'); E.stage.focus({ preventScroll: true }); this.say('Running.'); this.last = 0; this.wake();
+  }
+  finish() {
+    const m = this.meters, E = this.el, old = this.startBest;
+    this.state = 'over'; this.overAt = performance.now(); this.won = m > old; E.pause.disabled = true; E.toast.hidden = true;
+    if (this.won) { this.bests[this.mode] = m; this.save(); this.showBest(); }
+    if (!this.calm) { this.shake = .28; if (this.won) this.burst(90); }
+    const t = this.won ? (old ? `${m} m, up from ${old} m.` : `${m} m. That's your mark to beat.`) : `You ran ${m} m. Your best is ${old} m.`;
+    this.panel(this.won ? 'New personal best!' : 'So close!', t, 'Run again');
+    this.say((this.won ? 'New personal best! ' : 'Race over. ') + t);
+    E.go.focus({ preventScroll: true });
+  }
+  get meters() { return Math.floor(this.run / SET.perMeter); }
+  press() { this.held = true; this.want = .13; }
+
+  /* sizing: the world keeps its own units, so phones and desktops play alike */
+  fit() {
+    const css = this.el.stage.clientWidth; if (!css) return;
+    this.W = Math.min(1000, Math.max(560, css)); this.H = this.W < 720 ? 410 : 350; this.ground = this.H - 62; this.px = Math.max(92, this.W * .15);
+    const k = css / this.W, d = Math.min(2, window.devicePixelRatio || 1), cv = this.el.cv;
+    cv.width = Math.round(css * d); cv.height = Math.round(this.H * k * d); cv.style.height = this.H * k + 'px'; this.k = k * d; this.draw();
+  }
+  wake() { if (!this.frame && this.isConnected) { this.last = 0; this.frame = requestAnimationFrame(n => this.tick(n)); } }
+  tick(now) {
+    this.frame = 0;
+    let dt = this.last ? Math.min(.05, (now - this.last) / 1000) : 0; this.last = now;
+    if (this.state !== 'paused') {
+      this.time += dt; const real = dt;
+      for (; dt > 0 && this.state === 'running'; dt -= 1 / 120) this.step(Math.min(dt, 1 / 120));
+      this.animate(real);
+    }
+    this.draw();
+    if (this.seen && this.state !== 'paused' && (this.state === 'running' || !this.calm)) this.frame = requestAnimationFrame(n => this.tick(n));
+  }
+  step(dt) {
+    const easy = this.mode === 'easy', top = easy ? 390 : Math.min(SET.topSpeed, (this.W - this.px) * 1.15);
+    this.speed = Math.min(top, this.speed + (easy ? 2.5 : SET.speedUp) * dt); this.run += this.speed * dt;
+    this.phase += dt * (this.calm ? 7 : 9 + this.speed / 70);
+    /* jump: a tap just before landing still counts, and letting go early shortens it */
+    this.want -= dt;
+    if (this.want > 0 && !this.air) { this.vy = SET.jump; this.air = true; this.want = 0; }
+    if (this.air) {
+      if (!this.held && this.vy > 520) this.vy = 520;
+      this.vy -= SET.gravity * dt; this.y += this.vy * dt;
+      if (this.y <= 0) { this.y = 0; this.vy = 0; this.air = false; }
+    }
+    /* obstacles: the gap always leaves time to land and jump again */
+    this.gap -= this.speed * dt;
+    if (this.gap <= 0) {
+      const r = Math.random(), kind = r < .45 ? 'hurdle' : r < .78 || this.run < 4000 ? 'cone' : 'cones';
+      this.things.push({ kind, x: this.W + 20 });
+      this.gap = KINDS[kind].w + this.speed * ((easy ? 1.45 : 1.12) + Math.random() * .95);
+    }
+    for (const o of this.things) {
+      o.x -= this.speed * dt; const K = KINDS[o.kind];
+      if (o.x + 5 < this.px + 18 && o.x + K.w - 5 > this.px - 15 && this.y < K.h - 7) { this.finish(); return; }
+    }
+    if (this.things.length && this.things[0].x < -90) this.things.shift();
+
+    const m = this.meters; if (m === this.mark) return;
+    this.mark = m; this.el.dist.textContent = m + ' m';
+    if (m > this.startBest) this.el.best.textContent = m + ' m';
+    if (!this.passed && this.startBest > 0 && m > this.startBest) { this.passed = true; this.toast('New personal best!', 2.4); this.say('New personal best! Keep going.'); if (!this.calm) this.burst(60); }
+    else if (!this.did800 && m >= 800) { this.did800 = true; this.toast("800 meters! Pradeep's best is 1:47.09", 4); this.say('800 meters! That is Pradeep\'s race.'); if (!this.calm) this.burst(60); }
+    else if (m % 200 === 0) this.say(m + ' meters.');
+  }
+  burst(n) {
+    const colors = [C.red, C.yellow, C.cone, C.deep, '#ff9c8a'];
+    for (let i = 0; i < n; i++) this.bits.push({ x: this.W * (.25 + Math.random() * .6), y: -10 - Math.random() * 90, vx: (Math.random() - .5) * 120, vy: 60 + Math.random() * 130, r: Math.random() * 6, s: 4 + Math.random() * 5, c: colors[i % 5] });
+  }
+  animate(dt) {
+    if (this.state !== 'running') this.phase += dt * (this.calm ? 0 : 11);
+    if (this.shake > 0) this.shake -= dt;
+    if (!this.el.toast.hidden && this.time > this.toastEnd) this.el.toast.hidden = true;
+    for (const b of this.bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 90 * dt; b.r += 5 * dt; }
+    this.bits = this.bits.filter(b => b.y < this.H + 12);
+  }
+
+  /* ---------- Scene ---------- */
+  draw() {
+    if (!this.W) return;
+    const g = this.g, W = this.W, H = this.H, G = this.ground, calm = this.calm, run = this.run;
+    g.setTransform(this.k, 0, 0, this.k, 0, 0); g.lineCap = g.lineJoin = 'round';
+    if (this.shake > 0 && !calm) g.translate(Math.sin(this.time * 90) * 5 * this.shake / .28, 0);
+    const sky = g.createLinearGradient(0, 0, 0, G); sky.addColorStop(0, '#fff6e8'); sky.addColorStop(1, '#ffe2c2'); g.fillStyle = sky; g.fillRect(-8, 0, W + 16, H);
+    dot(g, W * .74, G - 150, 62, 62, '#ffd2a0');
+
+    /* stadium stands and floodlights; they hold still with reduced motion */
+    const far = calm ? 0 : run * .1;
+    for (let x = -(far % 520) - 60; x < W + 60; x += 520) { g.fillStyle = '#f8c9a2'; g.fillRect(x + 60, G - 190, 5, 150); box(g, x + 38, G - 206, 49, 22, 4); g.fill(); for (let i = 0; i < 3; i++) dot(g, x + 48 + i * 15, G - 195, 4.6, 4.6, '#fff6e8'); }
+    const mid = calm ? 0 : run * .2;
+    g.fillStyle = '#f4b48c'; g.fillRect(-8, G - 78, W + 16, 78);
+    g.fillStyle = '#f9cfae'; g.fillRect(-8, G - 84, W + 16, 7);
+    for (let r = 0; r < 3; r++) for (let x = -(mid % 22) - 22 + (r % 2) * 11; x < W + 22; x += 22) dot(g, x, G - 62 + r * 17, 4.6, 5.4, r === 1 ? '#e9966f' : '#eda47e');
+    g.fillStyle = C.cream; g.fillRect(-8, G - 21, W + 16, 13); g.fillStyle = C.deep; g.fillRect(-8, G - 8, W + 16, 8);
+
+    /* things at fixed distances: boards, your best, the 800 m arch */
+    const at = m => this.px + m * SET.perMeter - run;
+    for (let m = Math.max(100, Math.floor(run / SET.perMeter / 100) * 100 - 100); at(m) < W + 60; m += 100) if (m !== 800 && at(m) > -60) this.board(at(m), m + ' m', C.deep, 46);
+    if (this.startBest > 0 && (this.state === 'running' || this.state === 'paused')) { const x = at(this.startBest); if (x > -70 && x < W + 70) this.board(x, 'Your best', C.red, 92); }
+    const ax = at(800); if (ax > -120 && ax < W + 120) {
+      g.fillStyle = C.red; g.fillRect(ax - 62, G - 222, 10, 222); g.fillRect(ax + 52, G - 222, 10, 222); box(g, ax - 74, G - 246, 148, 42, 5); g.fill();
+      g.fillStyle = C.cream; g.font = '800 25px "Helvetica Neue",Helvetica,Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('800 m', ax, G - 224);
+    }
+
+    /* track */
+    const tr = g.createLinearGradient(0, G, 0, H); tr.addColorStop(0, '#d3161f'); tr.addColorStop(1, '#a0000f'); g.fillStyle = tr; g.fillRect(-8, G, W + 16, H - G);
+    g.fillStyle = C.cream; g.fillRect(-8, G, W + 16, 3); g.fillRect(-8, G + 19, W + 16, 3); g.fillRect(-8, G + 44, W + 16, 4);
+    g.fillStyle = '#ffffff55'; for (let x = -(run % 160) - 160; x < W + 160; x += 160) { g.fillRect(x + 20, G + 10, 34, 3); g.fillRect(x + 90, G + 32, 46, 4); }
+
+    if (this.state === 'running' || this.state === 'paused') for (const o of this.things) { dot(g, o.x + KINDS[o.kind].w / 2, G + 8, KINDS[o.kind].w * .62, 4, '#5a000880'); if (o.kind === 'hurdle') drawHurdle(g, o.x, G + 8); else { drawCone(g, o.x, G + 8); if (o.kind === 'cones') drawCone(g, o.x + 30, G + 8); } }
+
+    /* cheetah: large on the panels, smaller in the race */
+    const pose = { phase: this.phase, time: calm ? 0 : this.time, still: calm, mood: 'run' };
+    if (this.state === 'running' || this.state === 'paused') {
+      if (calm) pose.time = this.run / 900;
+      if (this.air) pose.mood = 'jump';
+      const s = 1 - this.y / 320; dot(g, this.px - 2, G + 10, 30 * s, 5 * s, '#5a000880');
+      if (!calm && !this.air && this.speed > 430) { g.globalAlpha = .55; for (let i = 0; i < 3; i++) path(g, [[this.px - 62 - i * 9, G - 24 - i * 22], [this.px - 92 - i * 12, G - 24 - i * 22]], 3, '#fffaf2'); g.globalAlpha = 1; }
+      drawMascot(g, this.px, G + 8 - this.y, 1, pose);
+    } else {
+      const size = W < 720 ? 2.05 : 1.95, hop = this.won && !calm ? Math.abs(Math.sin(this.time * 5)) * 16 : 0, cx = W < 720 ? W * .8 : W * .7;
+      if (this.state === 'over') pose.mood = this.won ? 'win' : 'oops';
+      dot(g, cx - 4, G + 22, 62 - hop, 9, '#5a000880'); drawMascot(g, cx, G + 20 - (FR.win.length ? 0 : hop), size, pose);
+    }
+    for (const b of this.bits) { g.save(); g.translate(b.x, b.y); g.rotate(b.r); g.fillStyle = b.c; g.fillRect(-b.s / 2, -b.s / 3, b.s, b.s * .66); g.restore(); }
+  }
+  board(x, label, color, w) {
+    const g = this.g, G = this.ground; w = Math.max(w, 58);
+    g.fillStyle = C.ink; g.fillRect(x - 2, G - 96, 4, 96); box(g, x - w / 2, G - 116, w, 26, 4); g.fillStyle = color; g.fill();
+    g.fillStyle = C.cream; g.font = '700 15px "Helvetica Neue",Helvetica,Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, x, G - 102.5);
+  }
+}
+customElements.define('run-with-pradeep', RunWithPradeep);
+})();

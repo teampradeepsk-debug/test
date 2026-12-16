@@ -30,7 +30,7 @@ nav a{min-height:44px;display:flex;align-items:center;text-decoration:none;font-
 .say{margin:auto 0}h1{font-size:clamp(46px,7.5vw,108px);line-height:.82}
 .say p{font-size:19px;margin:22px 0 24px;max-width:36ch}
 .hero img{display:block;width:100%;height:auto;max-height:860px;object-fit:cover;object-position:50% 40%;-webkit-mask:linear-gradient(90deg,#0000,#000 16% 88%,#0000),linear-gradient(#0000,#000 10% 96%,#0000);mask:linear-gradient(90deg,#0000,#000 16% 88%,#0000),linear-gradient(#0000,#000 10% 96%,#0000);-webkit-mask-composite:source-in;mask-composite:intersect}
-@media(max-width:860px){nav{gap:0 13px}nav a{font-size:16px}}@media(max-width:680px){.hero{grid-template-columns:minmax(0,1fr)}.hero>div{padding-bottom:0}h1{font-size:clamp(52px,16.5vw,108px);margin-top:10px}.say p{margin:14px 0 18px}.hero img{max-height:none}nav{gap:0 16px}nav a{font-size:16px}}
+@media(max-width:860px){nav{gap:0 13px}nav a{font-size:16px}}@media(max-width:680px){.hero{grid-template-columns:minmax(0,1fr)}.hero>div{padding-bottom:0}h1{font-size:clamp(52px,16.5vw,108px);margin-top:10px}.say p{margin:14px 0 18px}.hero img{max-height:none}nav{gap:0 8px;justify-content:space-between}nav a{font-size:15px}}
 </style>
 <style>
 .bar0{position:fixed;inset:0 0 auto;height:4px;z-index:9;transform:scaleX(0);transform-origin:0 0;background:linear-gradient(90deg,#ff6a1f,#ffcb3d)}
@@ -50,15 +50,25 @@ header{position:relative;background:radial-gradient(90% 80% at 0% 105%,#ff6a1f 0
 .still .roll,.still .lanes .go{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){#still{display:none}.roll{flex-wrap:wrap;width:auto}.roll ul{flex-wrap:wrap}.roll ul+ul,.lanes .go{display:none}}
 </style>
+<style>
+.dash{position:absolute;left:0;bottom:0;width:clamp(104px,13vw,176px);transform:translate(-100%,8.4%);pointer-events:none;z-index:2}
+.dash.go{animation:dash 4.6s .5s linear both}@keyframes dash{from{transform:translate(-100%,8.4%)}to{transform:translate(100vw,8.4%)}}
+.still .dash{animation-play-state:paused}
+.dash svg,.pal svg{display:block;width:100%;height:auto}
+.askhead{display:grid;grid-template-columns:minmax(0,1fr) clamp(124px,17vw,190px);gap:8px;align-items:center;margin:-8px 0 -6px}
+.askhead h3{font-size:clamp(28px,3vw,38px);line-height:1.02}
+.meet{display:grid;grid-template-columns:minmax(0,1fr) clamp(200px,27vw,350px);gap:0 28px;align-items:end}
+@media(max-width:700px){.meet{grid-template-columns:minmax(0,1fr)}.meet .pal{width:min(250px,72vw);order:-1;margin:-28px 0 4px -22px}}
+</style>
 <div class="bar0" id="bar0" aria-hidden="true"></div>
 <header id="top"><svg class="lanes" viewBox="0 0 1200 860" preserveAspectRatio="xMinYMax slice" aria-hidden="true"><path d="M-60 505C330 505 560 640 640 980"/><path d="M-60 461C336 461 570 610 652 980"/><path d="M-60 417C342 417 580 580 664 980"/><path d="M-60 373C348 373 590 550 676 980"/><path d="M-60 329C354 329 600 520 688 980"/><path d="M-60 285C360 285 610 490 700 980"/><path d="M-60 241C366 241 620 460 712 980"/><path d="M-60 197C372 197 630 430 724 980"/><path class="go" pathLength="100" style="--d:3.4s;--w:0s" d="M-60 483.0C333.0 483.0 565.0 625.0 646.0 980"/><path class="go" pathLength="100" style="--d:2.7s;--w:-1.1s" d="M-60 395.0C345.0 395.0 585.0 565.0 670.0 980"/><path class="go" pathLength="100" style="--d:3.9s;--w:-2.3s" d="M-60 307.0C357.0 307.0 605.0 505.0 694.0 980"/><path class="go" pathLength="100" style="--d:3s;--w:-0.6s" d="M-60 219.0C369.0 219.0 625.0 445.0 718.0 980"/></svg><div class="hero"><div>
-<nav aria-label="Main"><a href="#story">Story</a><a href="#times">Times</a><a href="#mentoring">Mentoring</a><a href="#news">News</a><a href="#connect">Connect</a></nav>
+<nav aria-label="Main"><a href="#story">Story</a><a href="#times">Times</a><a href="#game">Game</a><a href="#mentoring">Mentoring</a><a href="#news">News</a><a href="#connect">Connect</a></nav>
 <div class="say"><h1><span>Pradeep</span> <span>Senthil</span> <span>Kumar</span></h1>
 <p>800 meter runner from Chennai, India. Raced for Nebraska, now at Oklahoma State. Mentor to runners from 400 meters up.</p>
 <div class="row"><a class="btn" href="#mentoring">Ask about mentoring</a><a class="btn alt" href="https://www.instagram.com/pradeepsenthilkum4r">Instagram</a></div></div></div>
 <img src="portrait.jpg" width="1200" height="1755" alt="Pradeep in a plain white singlet, seated on a gold and white throne against a red backdrop">
-</div></header>
-<div class="tick"><div class="roll"><ul aria-label="800 meter times over the years"><li><b>1:59</b> age 13</li><li><b>1:54</b> age 14</li><li><b>1:52</b> age 15</li><li><b>1:49.59</b> 2022</li><li><b>1:48.88</b> 2022</li><li><b>1:48.10</b> 2023</li><li><b>1:47.09</b> 2026</li></ul><ul aria-hidden="true"><li><b>1:59</b> age 13</li><li><b>1:54</b> age 14</li><li><b>1:52</b> age 15</li><li><b>1:49.59</b> 2022</li><li><b>1:48.88</b> 2022</li><li><b>1:48.10</b> 2023</li><li><b>1:47.09</b> 2026</li></ul><ul aria-hidden="true"><li><b>1:59</b> age 13</li><li><b>1:54</b> age 14</li><li><b>1:52</b> age 15</li><li><b>1:49.59</b> 2022</li><li><b>1:48.88</b> 2022</li><li><b>1:48.10</b> 2023</li><li><b>1:47.09</b> 2026</li></ul></div><button id="still" aria-pressed="false" aria-label="Pause or play background motion">Pause</button></div>
+</div><div class="dash" id="dash" aria-hidden="true"></div></header>
+<div class="tick" id="tick"><div class="roll"><ul aria-label="800 meter times over the years"><li><b>1:59</b> age 13</li><li><b>1:54</b> age 14</li><li><b>1:52</b> age 15</li><li><b>1:49.59</b> 2022</li><li><b>1:48.88</b> 2022</li><li><b>1:48.10</b> 2023</li><li><b>1:47.09</b> 2026</li></ul><ul aria-hidden="true"><li><b>1:59</b> age 13</li><li><b>1:54</b> age 14</li><li><b>1:52</b> age 15</li><li><b>1:49.59</b> 2022</li><li><b>1:48.88</b> 2022</li><li><b>1:48.10</b> 2023</li><li><b>1:47.09</b> 2026</li></ul><ul aria-hidden="true"><li><b>1:59</b> age 13</li><li><b>1:54</b> age 14</li><li><b>1:52</b> age 15</li><li><b>1:49.59</b> 2022</li><li><b>1:48.88</b> 2022</li><li><b>1:48.10</b> 2023</li><li><b>1:47.09</b> 2026</li></ul></div><button id="still" aria-pressed="false" aria-label="Pause or play background motion">Pause</button></div>
 
 <style>
 #story{background:var(--deep);color:var(--cream)}
@@ -133,6 +143,9 @@ figcaption{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-
 <div class="yr"><div class="num">2022</div><ul><li>Under-20 Federation Cup champion in a meet record 1:49.59</li><li>Khelo India Youth Games gold</li><li>Junior national title in 1:48.88, beating a meet record set in 2006</li></ul></div>
 </div></div></section>
 
+<!-- The game lives in run-with-pradeep.js. Move this line to move the game. -->
+<run-with-pradeep id="game"></run-with-pradeep>
+
 <style>
 #mentoring{background:var(--deep);color:var(--cream)}
 .co{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px clamp(32px,6vw,88px)}
@@ -149,7 +162,7 @@ form :focus-visible{outline-color:#cc0013;outline-offset:1px}form .btn.main{back
 <div><dt>Race preparation</dt><dd>Pacing, tactics and the final weeks before you compete.</dd></div>
 <div><dt>Strength and recovery</dt><dd>Conditioning and recovery work that fits around your running.</dd></div>
 <div><dt>The path to the NCAA</dt><dd>Guidance from an athlete who has moved from Indian nationals to NCAA competition.</dd></div></dl></div>
-<form id="ask"><h3>Ask about mentoring</h3>
+<form id="ask"><div class="askhead"><h3>Ask about mentoring</h3><div class="pal" id="coachcat"></div></div>
 <label>Name<input id="f-name" name="name" autocomplete="name" required></label>
 <div class="two"><label>Event<select id="f-event" name="event"><option>400 m</option><option selected>800 m</option><option>1500 m</option><option>Distance running</option><option>Not sure yet</option></select></label>
 <label>Current best time<input id="f-best" name="best" placeholder="2:05"></label></div>
@@ -171,9 +184,9 @@ form :focus-visible{outline-color:#cc0013;outline-offset:1px}form .btn.main{back
 footer h2{font-size:clamp(48px,8.4vw,104px)}footer .row{margin:26px 0}.mail{font-size:19px;overflow-wrap:anywhere}
 .foot{display:flex;flex-wrap:wrap;gap:0 24px;margin-top:40px}.foot a{min-height:44px;display:flex;align-items:center}
 </style>
-<footer class="band red" id="connect"><div class="in"><h2>Let's connect</h2>
+<footer class="band red" id="connect"><div class="in"><div class="meet"><div><h2>Let's connect</h2>
 <div class="row"><a class="btn" href="mailto:teampradeepsk1205@gmail.com?subject=Connecting%20with%20Pradeep">Connect by email</a><button class="btn alt" id="copymail">Copy address</button></div>
-<p class="mail">teampradeepsk1205@gmail.com</p>
+<p class="mail">teampradeepsk1205@gmail.com</p></div><div class="pal" id="fancat"></div></div>
 <div class="foot"><a href="https://www.instagram.com/pradeepsenthilkum4r">Instagram</a><a href="https://www.youtube.com/@prxfied">YouTube</a><a href="https://www.tiktok.com/@pradeezyy">TikTok</a><a href="https://www.threads.net/@pradeepsenthilkum4r">Threads</a><a href="https://www.facebook.com/share/1MEcKGyeKk/">Facebook</a><a href="https://substack.com/@pradeepsenthilkumar">Substack</a><a href="https://strava.app.link/nWVnvyR1g6b">Strava</a><a href="https://tf.life/a/pradeep-senthil-kumar">Track Field &amp; Life</a><a href="https://okstate.com/sports/mxct/roster/pradeep-kumar/14776">Oklahoma State profile</a><a href="#top">Back to top</a></div></div></footer>
 
 <style>h1,h2,h3,.num,.co dt,.news strong,#clock{font-weight:700;letter-spacing:-.045em}h3,.co dt,.news strong,.bar .num{letter-spacing:-.025em}h1{line-height:.9!important}</style>
@@ -188,6 +201,8 @@ form .btn.main{background:linear-gradient(100deg,#a0000f,#d8141b)!important}
 .bar i::before{background:linear-gradient(90deg,#fff3e0,#ffe08a 60%,#ffb02e);transform-origin:0 0}
 @media(forced-colors:active){.num,.st .end{color:CanvasText!important;background:none!important}}
 </style>
+<script src="mascot.js"></script>
+<script src="run-with-pradeep.js"></script>
 <script>{
 const $=i=>document.getElementById(i),MAIL='teampradeepsk1205@gmail.com';
 // Add an article: [outlet, title, date, link], newest first.
@@ -202,8 +217,13 @@ const NEWS=[
 $('list').innerHTML=NEWS.map(n=>`<a href="${n[3]}"><b>${n[0]}</b><strong>${n[1]}</strong><span>${n[2]}</span></a>`).join('');
 $('lanes').innerHTML=[0,1,2,3,4,5,6,7,8].map(k=>{const r=182.5+6.1*k;return `<rect x="${240-r}" y="${240-r}" width="${422+2*r}" height="${2*r}" rx="${r}"/>`}).join('');
 const T=107.09,lap=$('lap'),L=lap.getTotalLength();let t0=0,raf=0;
+// The OTTAM cheetah (mascot.js). The page still works if that file does not load.
+const O=window.Ottam,cat=O?O.face($('dot').parentNode,86):null;if(cat)$('dot').style.display='none';
+const coach=O&&O.mount($('coachcat'),'idle','The OTTAM cheetah mascot in a red singlet');if(O)O.mount($('fancat'),'cheering');
+let party=0;const yay=()=>{if(!coach)return;clearTimeout(party);coach.show('celebrating');party=setTimeout(()=>coach.show('idle'),4200)};
+if(coach){$('ask').addEventListener('focusin',e=>{if(e.target.matches('input,select,textarea')){clearTimeout(party);coach.show('focused')}});$('ask').addEventListener('focusout',e=>{if(!$('ask').contains(e.relatedTarget))coach.show('idle')})}
 const show=s=>{const d=s/T*2,f=s>=T?1:d%1,p=lap.getPointAtLength(f*L%L),c=Math.round(s*100),m=Math.floor(c/6000);
-$('dot').setAttribute('cx',p.x);$('dot').setAttribute('cy',p.y);lap.style.strokeDasharray=f*L+' '+(L+10);
+$('dot').setAttribute('cx',p.x);$('dot').setAttribute('cy',p.y);if(cat){cat.setAttribute('x',p.x-43);cat.setAttribute('y',p.y-45)}lap.style.strokeDasharray=f*L+' '+(L+10);
 $('clock').textContent=m+':'+((c%6000)/100).toFixed(2).padStart(5,'0');
 $('dist').textContent=s>=T?'800 meters, 2 laps':Math.floor(s/T*800)+' meters, lap '+(d<1?1:2)};
 const stop=()=>{cancelAnimationFrame(raf);raf=0;show(T);$('run').textContent='Run it in real time'};
@@ -211,8 +231,8 @@ const step=n=>{const s=(n-t0)/1000;if(s>=T)return stop();show(Math.max(0,s));raf
 $('run').onclick=()=>{if(raf)return stop();t0=performance.now();$('run').textContent='Skip to the finish';raf=requestAnimationFrame(step)};
 const msg=()=>`Hi Pradeep,\n\nMy name is ${$('f-name').value.trim()} and I'd like to ask about mentoring.\n\nEvent: ${$('f-event').value}\nCurrent best: ${$('f-best').value.trim()||'not given'}\nGoal: ${$('f-goal').value.trim()}\n`;
 const copy=async(t,ok,no)=>{try{await navigator.clipboard.writeText(t);ok()}catch{no()}};
-$('ask').onsubmit=e=>{e.preventDefault();const a=document.createElement('a');a.href=`mailto:${MAIL}?subject=${encodeURIComponent('Mentoring inquiry: '+$('f-event').value)}&body=${encodeURIComponent(msg())}`;document.body.append(a);a.click();a.remove();$('note').textContent='If your email app did not open, copy the message and send it to '+MAIL+'.'};
-$('copy').onclick=()=>{if($('ask').reportValidity())copy(msg(),()=>$('note').textContent='Message copied. Send it to '+MAIL+'.',()=>$('note').textContent='Copying is blocked here. Write to '+MAIL+'.')};
+$('ask').onsubmit=e=>{e.preventDefault();yay();const a=document.createElement('a');a.href=`mailto:${MAIL}?subject=${encodeURIComponent('Mentoring inquiry: '+$('f-event').value)}&body=${encodeURIComponent(msg())}`;document.body.append(a);a.click();a.remove();$('note').textContent='If your email app did not open, copy the message and send it to '+MAIL+'.'};
+$('copy').onclick=()=>{if($('ask').reportValidity())copy(msg(),()=>{yay();$('note').textContent='Message copied. Send it to '+MAIL+'.'},()=>$('note').textContent='Copying is blocked here. Write to '+MAIL+'.')};
 $('copymail').onclick=()=>copy(MAIL,()=>$('copymail').textContent='Address copied',()=>$('copymail').textContent='Select the address below');
 
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -230,6 +250,8 @@ if(el.matches('.bar i'))return el.animate([{clipPath:'inset(0 100% 0 0)'},{clipP
 if(el.matches('.num'))return count(el);
 if(el.matches('.rec figure'))return el.animate([{clipPath:'inset(0 0 100% 0)',transform:'translateY(40px)'},{clipPath:'inset(0)',transform:'none'}],{duration:1000,easing:ease});
 el.animate([{transform:'translateX(-48px) skewX(-8deg)'},{transform:'none'}],{duration:800,easing:ease})};
+// The cheetah sprints along the top of the times strip once, when the strip is first seen.
+if(O&&!calm&&'IntersectionObserver' in window){const d=$('dash'),w=new IntersectionObserver(e=>{if(!e.some(x=>x.isIntersecting))return;w.disconnect();const r=O.mount(d,'sprinting');d.classList.add('go');d.addEventListener('animationend',()=>r.destroy())});w.observe($('tick'))}
 if(!calm&&'IntersectionObserver' in window){const see=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){see.unobserve(e.target);fx(e.target)}}),{threshold:.05});
 document.querySelectorAll('h2,.lead,.end,.num,.bar i,.rec figure,#clock').forEach(e=>see.observe(e))}
 }</script></body></html>
