@@ -10,7 +10,16 @@ const SET = {
   speedUp: 7,        // speed gained each second
   jump: 880,         // jump strength
   gravity: 2600,
-  perMeter: 40       // track length drawn for one meter
+  perMeter: 40,      // track length drawn for one meter
+  firstBoost: 30,    // meters before the first booster
+  boostGap: [40, 70],// meters between boosters: shortest, longest
+  turboTime: 3.6,    // seconds of Minnal mode
+  spikesTime: 9      // seconds of golden spikes
+};
+const BOOSTS = {
+  turbo:  { name: 'Minnal mode!', say: 'Minnal mode! Nothing can stop you.' },
+  shield: { name: 'Coconut water!', say: 'Coconut water. It saves you from one crash.' },
+  spikes: { name: 'Golden spikes!', say: 'Golden spikes. You can jump again in mid-air.' }
 };
 const C = { red:'#cc0013', deep:'#560f0b', ink:'#330906', cream:'#fff3e0', gold:'#f6b335', goldDark:'#d98e1c',
             belly:'#ffe9c4', peach:'#ffdcb8', yellow:'#ffcb3d', cone:'#ff7420' };
@@ -47,12 +56,14 @@ input{width:22px;height:22px;margin:0;accent-color:#ffcb3d}
 kbd{font:inherit;font-weight:700}
 :focus-visible{outline:3px solid #ffcb3d;outline-offset:3px}
 .panel :focus-visible{outline-color:#330906}
+.boosts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px 26px;margin:18px 0 0;padding:18px 0 0;border-top:1px solid #fff3e040;list-style:none}
+.boosts li{display:flex;align-items:center;gap:12px;line-height:1.3}.boosts canvas{width:44px;height:44px;flex:none}.boosts b{display:block}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:600px){.stage{border-radius:0}.edge{padding:0}.hud{top:8px;right:12px;gap:14px;font-size:13px}.toast{top:8px;left:10px;padding:5px 10px;font-size:14px}.panel{gap:8px;padding:48px 0 12px 18px;font-size:15px;line-height:1.35;inset:0 42% 0 0}.panel button{padding:8px 16px}}
 </style>
 <section aria-labelledby="title"><div class="wrap">
   <div class="pad"><h2 id="title">Run with Pradeep</h2>
-  <p class="intro">Clear the hurdles and cones. Can you last 800 meters, Pradeep's race?</p></div>
+  <p class="intro">Clear the hurdles and cones, and grab the boosters. Can you last 800 meters, Pradeep's race?</p></div>
   <div class="pad edge"><div class="stage" id="stage" tabindex="0" role="group" aria-label="Cheetah running game. Press Space or the up arrow to jump.">
     <canvas id="cv" aria-hidden="true"></canvas>
     <div class="hud" aria-hidden="true"><span>Distance<b id="dist">0 m</b></span><span>Best<b id="best">0 m</b></span></div>
@@ -64,6 +75,11 @@ kbd{font:inherit;font-weight:700}
     <label><input type="checkbox" id="easy">Relaxed pace</label>
     <button id="pause" type="button" disabled>Pause</button>
   </div></div>
+  <div class="pad"><ul class="boosts" aria-label="Boosters">
+    <li><canvas data-boost="turbo" width="88" height="88" aria-hidden="true"></canvas><span><b>Minnal mode</b>Sprint through everything</span></li>
+    <li><canvas data-boost="shield" width="88" height="88" aria-hidden="true"></canvas><span><b>Coconut water</b>Saves you from one crash</span></li>
+    <li><canvas data-boost="spikes" width="88" height="88" aria-hidden="true"></canvas><span><b>Golden spikes</b>Jump again in mid-air</span></li>
+  </ul></div>
   <div class="sr" id="say" role="status" aria-live="polite"></div>
 </div></section>`;
 
@@ -220,6 +236,26 @@ function drawHurdle(g, x, y) {
   box(g, x, y - 54, 42, 15, 3); g.lineWidth = 2.4; g.strokeStyle = C.ink; g.stroke();
 }
 
+/* ---------- Boosters ---------- */
+function drawBoost(g, kind, x, y, s) {
+  g.save(); g.translate(x, y); g.scale(s, s); g.lineJoin = g.lineCap = 'round';
+  dot(g, 0, 0, 25, 25, kind === 'shield' ? '#7cc24a55' : '#ffcb3d66');
+  ring(g, 0, 0, 19, 19, C.cream, 2.6);
+  g.strokeStyle = C.ink; g.lineWidth = 2;
+  if (kind === 'turbo') {
+    g.beginPath(); g.moveTo(3, -15); g.lineTo(-10, 2); g.lineTo(-2, 2); g.lineTo(-5, 15); g.lineTo(10, -4); g.lineTo(2, -4); g.closePath(); g.fillStyle = C.yellow; g.fill(); g.stroke();
+  } else if (kind === 'shield') {
+    path(g, [[3, -5], [8, -16], [12, -16]], 4.6, C.ink); path(g, [[3, -5], [8, -16], [12, -16]], 2, C.red);
+    g.beginPath(); g.moveTo(-9, -6); g.quadraticCurveTo(-15, 4, -7, 12); g.quadraticCurveTo(0, 16, 7, 12); g.quadraticCurveTo(15, 4, 9, -6); g.closePath(); g.fillStyle = '#5fa83a'; g.fill(); g.stroke();
+    ring(g, 0, -6, 9, 3.4, '#fffdf6', 2); path(g, [[-7, 3], [-5, 8]], 2, '#a6d982');
+  } else {
+    g.beginPath(); g.moveTo(-13, -7); g.lineTo(-5, -8); g.quadraticCurveTo(-2, -1, 7, 0); g.quadraticCurveTo(14, 1, 13, 6); g.lineTo(-12, 6); g.quadraticCurveTo(-14, 0, -13, -7); g.closePath(); g.fillStyle = C.gold; g.fill(); g.stroke();
+    path(g, [[-1, -3], [-3, 0]], 1.8, C.red); path(g, [[3, -1], [1, 2]], 1.8, C.red);
+    for (const i of [-8, 1, 8]) path(g, [[i, 7.5], [i, 10.5]], 2.2, C.ink);
+  }
+  g.restore();
+}
+
 /* ---------- The game ---------- */
 class RunWithPradeep extends HTMLElement {
   connectedCallback() {
@@ -230,6 +266,7 @@ class RunWithPradeep extends HTMLElement {
     this.g = this.el.cv.getContext('2d');
     this.state = 'ready'; this.time = 0; this.phase = 0; this.seen = true; this.frame = 0; this.last = 0; this.bits = [];
     this.bests = this.load(); this.clear(); this.showBest();
+    root.querySelectorAll('[data-boost]').forEach(c => { const g = c.getContext('2d'); if (g) drawBoost(g, c.dataset.boost, 44, 44, 1.65); });
 
     const E = this.el;
     E.go.addEventListener('click', () => { if (this.state === 'paused') this.resume(); else this.start(); });
@@ -293,6 +330,7 @@ class RunWithPradeep extends HTMLElement {
   clear() {
     this.run = 0; this.y = 0; this.vy = 0; this.air = false; this.held = false; this.want = 0; this.off = 1;
     this.things = []; this.gap = 520; this.shake = 0; this.passed = false; this.bits = []; this.won = false; this.mark = 0; this.did800 = false;
+    this.treats = []; this.junk = []; this.turbo = 0; this.rush = 0; this.spikes = 0; this.shield = false; this.safe = 0; this.spare = false; this.lastBoost = ''; this.nextBoost = SET.firstBoost * SET.perMeter;
     this.speed = this.mode === 'easy' ? 250 : SET.startSpeed; this.startBest = this.bests[this.mode];
   }
   start() {
@@ -342,27 +380,48 @@ class RunWithPradeep extends HTMLElement {
   }
   step(dt) {
     const easy = this.mode === 'easy', top = easy ? 390 : Math.min(SET.topSpeed, (this.W - this.px) * 1.15);
-    this.speed = Math.min(top, this.speed + (easy ? 2.5 : SET.speedUp) * dt); this.run += this.speed * dt;
-    this.phase += dt * (this.calm ? 7 : 9 + this.speed / 70);
+    this.speed = Math.min(top, this.speed + (easy ? 2.5 : SET.speedUp) * dt);
+    /* Minnal mode eases in and out, and leaves a short safe moment when it ends */
+    if (this.turbo > 0) { this.turbo -= dt; if (this.turbo <= 0) this.safe = 1.1; }
+    this.rush += ((this.turbo > 0 ? 1 : 0) - this.rush) * Math.min(1, dt * 6);
+    this.safe = Math.max(0, this.safe - dt); this.spikes = Math.max(0, this.spikes - dt);
+    const v = this.speed * (1 + this.rush * (this.calm ? .2 : .6)); this.run += v * dt;
+    this.phase += dt * (this.calm ? 7 : 9 + v / 70);
     /* jump: a tap just before landing still counts, and letting go early shortens it */
     this.want -= dt;
-    if (this.want > 0 && !this.air) { this.vy = SET.jump; this.air = true; this.want = 0; }
+    if (this.want > 0 && !this.air) { this.vy = SET.jump; this.air = true; this.want = 0; this.spare = true; }
+    else if (this.want > 0 && this.spikes > 0 && this.spare) { this.vy = Math.max(300, Math.min(SET.jump, Math.sqrt(2 * SET.gravity * Math.max(0, 178 - this.y)))); this.want = 0; this.spare = false; if (!this.calm) this.sparkle(this.px, this.y + 6, 8); }
     if (this.air) {
       if (!this.held && this.vy > 520) this.vy = 520;
       this.vy -= SET.gravity * dt; this.y += this.vy * dt;
       if (this.y <= 0) { this.y = 0; this.vy = 0; this.air = false; }
     }
     /* obstacles: the gap always leaves time to land and jump again */
-    this.gap -= this.speed * dt;
+    this.gap -= v * dt;
     if (this.gap <= 0) {
       const r = Math.random(), kind = r < .45 ? 'hurdle' : r < .78 || this.run < 4000 ? 'cone' : 'cones';
       this.things.push({ kind, x: this.W + 20 });
-      this.gap = KINDS[kind].w + this.speed * ((easy ? 1.45 : 1.12) + Math.random() * .95);
+      this.gap = KINDS[kind].w + v * ((easy ? 1.45 : 1.12) + Math.random() * .95);
+      /* a booster floats above the obstacle, or in a longer gap of its own */
+      if (this.run >= this.nextBoost && this.turbo <= 0 && !this.treats.length) {
+        const pick = Object.keys(BOOSTS).filter(b => b !== this.lastBoost && !(b === 'shield' && this.shield) && !(b === 'spikes' && this.spikes > 0));
+        const b = pick[Math.floor(Math.random() * pick.length)] || 'turbo'; let x = this.W + 20 + KINDS[kind].w / 2;
+        if (Math.random() < .5) { this.gap += v * .9; x = this.W + 20 + this.gap / 2; }
+        this.treats.push({ kind: b, x }); this.lastBoost = b;
+        this.nextBoost = this.run + SET.perMeter * (SET.boostGap[0] + Math.random() * (SET.boostGap[1] - SET.boostGap[0]));
+      }
     }
+    for (const t of this.treats) { t.x -= v * dt; if (Math.abs(t.x - this.px) < 38 && this.y + 104 > 118) { t.got = true; this.take(t.kind, t.x); } }
+    this.treats = this.treats.filter(t => !t.got && t.x > -60);
     for (const o of this.things) {
-      o.x -= this.speed * dt; const K = KINDS[o.kind];
-      if (o.x + 5 < this.px + 18 && o.x + K.w - 5 > this.px - 15 && this.y < K.h - 7) { this.finish(); return; }
+      o.x -= v * dt; const K = KINDS[o.kind];
+      if (o.x + 5 < this.px + 18 && o.x + K.w - 5 > this.px - 15 && this.y < K.h - 7) {
+        if (this.turbo > 0 || this.safe > 0) this.smash(o);
+        else if (this.shield) { this.shield = false; this.safe = 1.1; this.smash(o); this.toast('Saved by coconut water!', 1.8); this.say('Saved by coconut water. Keep going.'); }
+        else { this.finish(); return; }
+      }
     }
+    this.things = this.things.filter(o => !o.gone);
     if (this.things.length && this.things[0].x < -90) this.things.shift();
 
     const m = this.meters; if (m === this.mark) return;
@@ -372,6 +431,19 @@ class RunWithPradeep extends HTMLElement {
     else if (!this.did800 && m >= 800) { this.did800 = true; this.toast("800 meters! Pradeep's best is 1:47.09", 4); this.say('800 meters! That is Pradeep\'s race.'); if (!this.calm) this.burst(60); }
     else if (m % 200 === 0) this.say(m + ' meters.');
   }
+  take(kind, x) {
+    const B = BOOSTS[kind];
+    if (kind === 'turbo') this.turbo = SET.turboTime; else if (kind === 'shield') this.shield = true; else { this.spikes = SET.spikesTime; this.spare = true; }
+    this.toast(B.name, 2); this.say(B.say); if (!this.calm) this.sparkle(x, 135, 16);
+  }
+  smash(o) {
+    o.gone = true; if (this.calm) return;
+    this.junk.push({ kind: o.kind, x: o.x, y: 0, vx: 260 + Math.random() * 200, vy: 420 + Math.random() * 180, r: 0, vr: 5 + Math.random() * 5 });
+    this.sparkle(o.x + 15, 30, 8);
+  }
+  sparkle(x, up, n) {
+    for (let i = 0; i < n; i++) { const a = Math.random() * TAU, f = 60 + Math.random() * 170; this.bits.push({ x, y: this.ground + 8 - up, vx: Math.cos(a) * f, vy: Math.sin(a) * f - 60, r: a, s: 4 + Math.random() * 4, c: [C.yellow, C.gold, '#fffaf2', C.cone][i % 4], life: .7 }); }
+  }
   burst(n) {
     const colors = [C.red, C.yellow, C.cone, C.deep, '#ff9c8a'];
     for (let i = 0; i < n; i++) this.bits.push({ x: this.W * (.25 + Math.random() * .6), y: -10 - Math.random() * 90, vx: (Math.random() - .5) * 120, vy: 60 + Math.random() * 130, r: Math.random() * 6, s: 4 + Math.random() * 5, c: colors[i % 5] });
@@ -380,8 +452,10 @@ class RunWithPradeep extends HTMLElement {
     if (this.state !== 'running') this.phase += dt * (this.calm ? 0 : 11);
     if (this.shake > 0) this.shake -= dt;
     if (!this.el.toast.hidden && this.time > this.toastEnd) this.el.toast.hidden = true;
-    for (const b of this.bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 90 * dt; b.r += 5 * dt; }
-    this.bits = this.bits.filter(b => b.y < this.H + 12);
+    for (const b of this.bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 90 * dt; b.r += 5 * dt; if (b.life !== undefined) b.life -= dt; }
+    this.bits = this.bits.filter(b => b.y < this.H + 12 && !(b.life <= 0));
+    for (const j of this.junk) { j.x += j.vx * dt; j.y += j.vy * dt; j.vy -= 1500 * dt; j.r += j.vr * dt; }
+    this.junk = this.junk.filter(j => j.y > -140 && j.x < this.W + 90);
   }
 
   /* ---------- Scene ---------- */
@@ -418,14 +492,30 @@ class RunWithPradeep extends HTMLElement {
 
     if (this.state === 'running' || this.state === 'paused') for (const o of this.things) { dot(g, o.x + KINDS[o.kind].w / 2, G + 8, KINDS[o.kind].w * .62, 4, '#5a000880'); if (o.kind === 'hurdle') drawHurdle(g, o.x, G + 8); else { drawCone(g, o.x, G + 8); if (o.kind === 'cones') drawCone(g, o.x + 30, G + 8); } }
 
+    if (this.state !== 'ready') for (const j of this.junk) { const K = KINDS[j.kind]; g.save(); g.translate(j.x + K.w / 2, G + 8 - j.y - K.h / 2); g.rotate(j.r); if (j.kind === 'hurdle') drawHurdle(g, -K.w / 2, K.h / 2); else { drawCone(g, -K.w / 2, K.h / 2); if (j.kind === 'cones') drawCone(g, 0, K.h / 2); } g.restore(); }
+    if (this.state === 'running' || this.state === 'paused') for (const t of this.treats) drawBoost(g, t.kind, t.x, G + 8 - 135 + (calm ? 0 : Math.sin(this.time * 5) * 4), 1);
+
     /* cheetah: large on the panels, smaller in the race */
     const pose = { phase: this.phase, time: calm ? 0 : this.time, still: calm, mood: 'run' };
     if (this.state === 'running' || this.state === 'paused') {
       if (calm) pose.time = this.run / 900;
       if (this.air) pose.mood = 'jump';
       const s = 1 - this.y / 320; dot(g, this.px - 2, G + 10, 30 * s, 5 * s, '#5a000880');
-      if (!calm && !this.air && this.speed > 430) { g.globalAlpha = .55; for (let i = 0; i < 3; i++) path(g, [[this.px - 62 - i * 9, G - 24 - i * 22], [this.px - 92 - i * 12, G - 24 - i * 22]], 3, '#fffaf2'); g.globalAlpha = 1; }
+      if (this.rush > .05 && !calm) {           // golden slipstream behind Minnal
+        const tr2 = g.createLinearGradient(this.px - 170, 0, this.px, 0); tr2.addColorStop(0, '#ffcb3d00'); tr2.addColorStop(1, '#ffb02ecc'); g.globalAlpha = this.rush; g.fillStyle = tr2;
+        [[-96, 14, 150], [-70, 20, 170], [-38, 16, 130]].forEach(q => { box(g, this.px - q[2], G + 8 - this.y + q[0], q[2], q[1], q[1] / 2); g.fill(); }); g.globalAlpha = 1;
+      }
+      if (this.rush > .05) { const gl = g.createRadialGradient(this.px, G - 46 - this.y, 20, this.px, G - 46 - this.y, 84); gl.addColorStop(0, '#ffdf7aee'); gl.addColorStop(1, '#ffcb3d00'); g.globalAlpha = this.rush; g.fillStyle = gl; g.beginPath(); g.arc(this.px, G - 46 - this.y, 84, 0, TAU); g.fill(); g.globalAlpha = 1; }
+      if (!calm && !this.air && this.speed > 430 && this.rush < .05) { g.globalAlpha = .55; for (let i = 0; i < 3; i++) path(g, [[this.px - 62 - i * 9, G - 24 - i * 22], [this.px - 92 - i * 12, G - 24 - i * 22]], 3, '#fffaf2'); g.globalAlpha = 1; }
       drawMascot(g, this.px, G + 8 - this.y, 1, pose);
+      if (this.shield || (this.safe > 0 && this.turbo <= 0)) {
+        g.globalAlpha = this.shield ? 1 : Math.min(1, this.safe); g.beginPath(); g.ellipse(this.px - 4, G - 46 - this.y, 62, 66, 0, 0, TAU); g.fillStyle = '#9fdc7026'; g.fill(); g.lineWidth = 3.4; g.strokeStyle = '#5fa83a'; g.stroke(); g.globalAlpha = 1;
+      }
+      /* what is active, and how long it lasts */
+      let hy = W < 720 ? 102 : 88; const hx = W - 36; const bar = (kind, part) => {
+        drawBoost(g, kind, hx, hy, .78); if (part !== null) { box(g, hx - 122, hy - 5, 96, 10, 5); g.fillStyle = '#33090633'; g.fill(); box(g, hx - 122, hy - 5, Math.max(10, 96 * part), 10, 5); g.fillStyle = C.red; g.fill(); } hy += 42;
+      };
+      if (this.turbo > 0) bar('turbo', this.turbo / SET.turboTime); if (this.spikes > 0) bar('spikes', this.spikes / SET.spikesTime); if (this.shield) bar('shield', null);
     } else {
       const size = W < 720 ? 2.05 : 1.95, hop = this.won && !calm ? Math.abs(Math.sin(this.time * 5)) * 16 : 0, cx = W < 720 ? W * .8 : W * .7;
       if (this.state === 'over') pose.mood = this.won ? 'win' : 'oops';
