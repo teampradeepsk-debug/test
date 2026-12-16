@@ -374,7 +374,8 @@ class Cheetah {
     el('path', { d: s, fill: C.red, stroke: C.cream, 'stroke-width': 7 }, c);
     el('path', { d: 'M-64,-9 C-34,3 34,3 64,-9', fill: 'none', stroke: C.ink, 'stroke-width': 3, transform: 'translate(0 5)' }, c);
     el('path', { d: 'M-32,-116 C-32,-94 -42,-80 -64,-76 M32,-116 C32,-94 42,-80 64,-76', fill: 'none', stroke: C.ink, 'stroke-width': 3, transform: 'translate(0 -4.6)' }, c);
-    el('path', { d: LOGO, fill: C.cream, 'fill-rule': 'evenodd', transform: 'translate(1 -47.5) scale(.7)' }, g);
+    this.logo = el('path', { d: LOGO, fill: C.cream, 'fill-rule': 'evenodd', transform: 'translate(1 -47.5) scale(.7)' }, g);
+    this.logoDir = 1;
     el('path', { d: TORSO, fill: 'none', stroke: C.ink, 'stroke-width': 7, 'stroke-linejoin': 'round' }, g);
   }
 
@@ -619,6 +620,26 @@ function mount(host, name = 'idle', title = '') {
   };
 }
 
+/* A cheetah driven from outside, frame by frame (used by scroll.js).
+   run 0..1 blends standing into sprinting, stride is the gait position, jump 0..1, dir 1 right or -1 left. */
+function puppet(host) {
+  const cat = new Cheetah(host, {});
+  set(cat.svg, { 'aria-hidden': 'true' });
+  cat.back.remove(); cat.front.remove();
+  return {
+    draw({ t = 0, run = 0, stride = 0, jump = 0, dir = 1 }) {
+      let P = POSES.idle.f(t);
+      if (run > 0.001) P = mix(P, POSES.sprinting.f(stride * 0.56), run);
+      if (jump > 0.001) P = mix(P, POSES.sprinting.f(0.42 * 0.56), jump);
+      cat.draw(P, t, run < 0.5 ? blinkAt(t) : 0);
+      if (dir !== cat.logoDir) {                       // keep the logo readable when he turns around
+        cat.logoDir = dir;
+        cat.logo.setAttribute('transform', `translate(1 -47.5) scale(${0.7 * dir} .7)`);
+      }
+    }
+  };
+}
+
 /* Just the face, for small sizes */
 function face(host, size) {
   const c = new Cheetah(host, { icon: true, bare: true, size });
@@ -636,5 +657,5 @@ function frame(name, t, px) {
   set(c, { width: px, height: px });
   return new XMLSerializer().serializeToString(c);
 }
-return { mount, face, frame, poses: ORDER };
+return { mount, puppet, face, frame, poses: ORDER };
 })();
