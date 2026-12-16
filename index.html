@@ -233,12 +233,12 @@ nav a{padding:0 13px;border-radius:99px;font-size:16px;transition:background .3s
 .lane8 .fill{position:absolute;inset:0;transform-origin:0 0;transform:scaleX(0);background:linear-gradient(90deg,#ff6a1f,#ffcb3d)}
 .lane8 b{position:absolute;right:14px;top:0;line-height:var(--lane-h);font-size:15px;font-variant-numeric:tabular-nums;padding:0 10px;margin:0 -10px 0 0;background:#5a0709d9;border-radius:99px;line-height:22px;top:3px}
 .lane8 .hd{position:absolute;bottom:0;width:22px;height:24px;margin-left:-11px;transition:opacity .4s}
-.simba{position:absolute;left:0;bottom:0;width:var(--s);height:var(--s);--s:clamp(104px,11vw,150px);margin-bottom:calc(var(--s)*-.088);will-change:transform}
-.simba>div{transform:scaleX(var(--d,1));transition:transform .38s cubic-bezier(.3,.7,.3,1),opacity .3s}.simba svg{display:block;width:100%;height:auto;overflow:visible}
-.lane8.away .simba>div{transform:translateY(112%)!important;opacity:0}.lane8.away .hd{opacity:0}
+.minnal{position:absolute;left:0;bottom:0;width:var(--s);height:var(--s);--s:clamp(104px,11vw,150px);margin-bottom:calc(var(--s)*-.088);will-change:transform}
+.minnal>div{transform:scaleX(var(--d,1));transition:transform .38s cubic-bezier(.3,.7,.3,1),opacity .3s}.minnal svg{display:block;width:100%;height:auto;overflow:visible}
+.lane8.away .minnal>div{transform:translateY(112%)!important;opacity:0}.lane8.away .hd{opacity:0}
 .track{position:absolute;inset:auto 0 100%;height:260px;overflow:hidden}
-.lane8.peek .simba>div{transform:translateY(50%) scaleX(var(--d,1))}
-@media(max-width:680px){.simba{--s:84px}}
+.lane8.peek .minnal>div{transform:translateY(50%) scaleX(var(--d,1))}
+@media(max-width:680px){.minnal{--s:84px}}
 /* panels glide in; only when scroll.js says motion is fine */
 .glide{opacity:0;transform:translateY(70px) scale(.965);transition:opacity .9s ease-out,transform 1.1s cubic-bezier(.16,1,.3,1)}.glide.in-view{opacity:1;transform:none}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root{--glass:light-dark(#fff3e0f2,#1d0705f2);--glassdark:#4a0907f2;--glassred:#a5000ff2}nav{background:#5a0709f2}}

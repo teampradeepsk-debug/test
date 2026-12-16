@@ -1,4 +1,4 @@
-/* The page as an 800 m race: Simba, the OTTAM cheetah, runs the lane at the bottom as you scroll.
+/* The page as an 800 m race: Minnal, the OTTAM cheetah, runs the lane at the bottom as you scroll.
    Needs mascot.js for the cheetah. With reduced motion only the meter moves. */
 (() => {
 'use strict';
@@ -11,12 +11,12 @@ const lane = document.createElement('div');
 lane.className = 'lane8'; lane.setAttribute('aria-hidden', 'true');
 const HURDLE = '<svg viewBox="0 0 22 24" width="22" height="24"><path d="M4 24V8M18 24V8" stroke="#24140e" stroke-width="3"/><rect x="1.5" y="2" width="19" height="7" rx="2" fill="#fff3e0" stroke="#24140e" stroke-width="2.4"/><path d="M6 8L9 3M13 8L16 3" stroke="#cc0013" stroke-width="2.6"/></svg>';
 const HURDLES = [0.25, 0.5, 0.75];                       // 200, 400 and 600 m
-lane.innerHTML = '<div class="fill"></div><div class="track">' + HURDLES.map(() => `<div class="hd">${HURDLE}</div>`).join('') + '<div class="simba"><div></div></div></div><b>0 m</b>';
+lane.innerHTML = '<div class="fill"></div><div class="track">' + HURDLES.map(() => `<div class="hd">${HURDLE}</div>`).join('') + '<div class="minnal"><div></div></div></div><b>0 m</b>';
 document.body.append(lane);
-const fill = lane.querySelector('.fill'), label = lane.querySelector('b'), runner = lane.querySelector('.simba'), turn = runner.firstChild;
+const fill = lane.querySelector('.fill'), label = lane.querySelector('b'), runner = lane.querySelector('.minnal'), turn = runner.firstChild;
 const hds = [...lane.querySelectorAll('.hd')];
-const simba = window.Ottam && Ottam.puppet && !calm.matches ? Ottam.puppet(turn) : null;
-if (!simba) { runner.remove(); hds.forEach(h => h.remove()); }
+const minnal = window.Ottam && Ottam.puppet && !calm.matches ? Ottam.puppet(turn) : null;
+if (!minnal) { runner.remove(); hds.forEach(h => h.remove()); }
 
 /* ---------- Scroll state, eased so everything glides ---------- */
 const blobs = [...document.querySelectorAll('#sky i')];
@@ -43,11 +43,11 @@ function paint() {
     if (photo) photo.style.translate = `0 ${y * 0.10}px`;
     if (say) say.style.translate = `0 ${y * 0.18}px`;
   }
-  if (!simba) return;
+  if (!minnal) return;
   let jump = 0;                                          // clears each hurdle as he reaches it
   for (const h of HURDLES) { const d = Math.abs(p - h) * (W - size) / (size * 0.62); if (d < 1) jump = Math.max(jump, Math.cos(d * Math.PI / 2)); }
   runner.style.transform = `translate3d(${x}px,${-jump * size * 0.36}px,0)`;
-  simba.draw({ t, run, stride, jump: Math.min(1, jump * 1.4), dir });
+  minnal.draw({ t, run, stride, jump: Math.min(1, jump * 1.4), dir });
 }
 
 function frame(now) {
@@ -73,7 +73,7 @@ function frame(now) {
   paint();
   if (document.hidden) return;
   const busy = pos !== goal || run > 0.01;
-  if (busy || (simba && !lane.classList.contains('away'))) raf = requestAnimationFrame(frame);
+  if (busy || (minnal && !lane.classList.contains('away'))) raf = requestAnimationFrame(frame);
 }
 const wake = () => { if (!raf) { prev = performance.now(); raf = requestAnimationFrame(frame); } };
 const jumpTo = () => { pos = want(); run = 0; speed = 0; paint(); };
@@ -83,7 +83,7 @@ new ResizeObserver(() => { measure(); if (!calm.matches) wake(); else jumpTo(); 
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !calm.matches) wake(); });
 new MutationObserver(() => { if (!calm.matches) wake(); }).observe(root, { attributes: true, attributeFilter: ['class'] });
 
-/* ---------- One Simba at a time: he leaves the lane where he already appears on the page ---------- */
+/* ---------- One Minnal at a time: he leaves the lane where he already appears on the page ---------- */
 if ('IntersectionObserver' in window) {
   const there = new Set(), io = new IntersectionObserver(es => {
     es.forEach(e => e.isIntersecting ? there.add(e.target) : there.delete(e.target));
