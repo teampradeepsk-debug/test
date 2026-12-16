@@ -199,7 +199,7 @@ form .btn.main{background:linear-gradient(100deg,#a0000f,#d8141b)!important}
 </style>
 <style>
 /* ---------- Living background and glass ---------- */
-:root{--glass:light-dark(#fff6e8d1,#1d0705c7);--glassdark:light-dark(#4a0907c9,#1c0504cc);--glassred:light-dark(#a0000fdb,#4d0509d6);--edge:light-dark(#ffffffa6,#ffd9b82e);--lane-h:30px}
+:root{--glass:light-dark(#fff6e8d1,#1d0705c7);--glassdark:light-dark(#4a0907c9,#1c0504cc);--glassred:light-dark(#a0000fdb,#4d0509d6);--edge:light-dark(#ffffffa6,#ffd9b82e);--lane-h:22px}
 html{scroll-padding-top:84px}
 body{background:light-dark(#ffc48c,#240605);padding-bottom:calc(var(--lane-h) + env(safe-area-inset-bottom))}
 .sky{position:fixed;inset:0;z-index:-1;overflow:hidden;background:linear-gradient(155deg,light-dark(#ffe9c8,#3a0a07),light-dark(#ffb06a,#240605) 48%,light-dark(#e2301f,#120302))}
@@ -231,14 +231,14 @@ nav a{padding:0 13px;border-radius:99px;font-size:16px;transition:background .3s
 /* the 800 m scroll lane */
 .lane8{position:fixed;z-index:7;inset:auto 0 0;height:calc(var(--lane-h) + env(safe-area-inset-bottom));pointer-events:none;color:#fff3e0;background:linear-gradient(#b3000fb8,#6b0509cc);border-top:2px solid #fff3e0d9;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .lane8 .fill{position:absolute;inset:0;transform-origin:0 0;transform:scaleX(0);background:linear-gradient(90deg,#ff6a1f,#ffcb3d)}
-.lane8 b{position:absolute;right:14px;top:0;line-height:var(--lane-h);font-size:15px;font-variant-numeric:tabular-nums;padding:0 10px;margin:0 -10px 0 0;background:#5a0709d9;border-radius:99px;line-height:22px;top:3px}
-.lane8 .hd{position:absolute;bottom:0;width:22px;height:24px;margin-left:-11px;transition:opacity .4s}
-.minnal{position:absolute;left:0;bottom:0;width:var(--s);height:var(--s);--s:clamp(104px,11vw,150px);margin-bottom:calc(var(--s)*-.088);will-change:transform}
+.lane8 b{position:absolute;right:14px;top:0;font-size:13px;font-variant-numeric:tabular-nums;padding:0 10px;margin:0 -10px 0 0;background:#5a0709d9;border-radius:99px;line-height:18px;top:2px}
+.lane8 .hd{position:absolute;bottom:0;width:22px;height:24px;margin-left:-11px;transform:scale(.64);transform-origin:50% 100%;transition:opacity .4s}
+.minnal{position:absolute;left:0;bottom:0;width:var(--s);height:var(--s);--s:clamp(70px,6.4vw,90px);margin-bottom:calc(var(--s)*-.088);will-change:transform}
 .minnal>div{transform:scaleX(var(--d,1));transition:transform .38s cubic-bezier(.3,.7,.3,1),opacity .3s}.minnal svg{display:block;width:100%;height:auto;overflow:visible}
 .lane8.away .minnal>div{transform:translateY(112%)!important;opacity:0}.lane8.away .hd{opacity:0}
 .track{position:absolute;inset:auto 0 100%;height:260px;overflow:hidden}
 .lane8.peek .minnal>div{transform:translateY(50%) scaleX(var(--d,1))}
-@media(max-width:680px){.minnal{--s:84px}}
+@media(max-width:680px){.minnal{--s:56px}}
 /* panels glide in; only when scroll.js says motion is fine */
 .glide{opacity:0;transform:translateY(70px) scale(.965);transition:opacity .9s ease-out,transform 1.1s cubic-bezier(.16,1,.3,1)}.glide.in-view{opacity:1;transform:none}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root{--glass:light-dark(#fff3e0f2,#1d0705f2);--glassdark:#4a0907f2;--glassred:#a5000ff2}nav{background:#5a0709f2}}
