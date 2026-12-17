@@ -21,7 +21,6 @@ if (!minnal) { runner.remove(); hds.forEach(h => h.remove()); }
 /* ---------- Scroll state, eased so everything glides ---------- */
 const blobs = [...document.querySelectorAll('#sky i')];
 const MOVE = [[42, 60], [-52, 46], [60, -50], [-34, -66]];   // how far each glow drifts, in vmax
-const photo = document.querySelector('.hero img'), say = document.querySelector('.say');
 let W = 0, max = 1, size = 100, pos = -1, speed = 0, stride = 0, run = 0, dir = 1, t = 0, prev = 0, raf = 0, done = false, meters = -1, rest = 0;
 
 function measure() {
@@ -32,17 +31,13 @@ const want = () => clamp(scrollY / max, 0, 1);
 const still = () => root.classList.contains('still');
 
 function paint() {
-  const p = pos, x = p * (W - size), y = p * max;
+  const p = pos, x = p * (W - size);
   fill.style.transform = `scaleX(${p >= 0.999 ? 1 : (x + size / 2) / W * Math.min(1, p * 12)})`;
   const m = Math.round(p * 800);
   if (m !== meters) { meters = m; label.textContent = m + ' m'; }
   if (calm.matches) return;
   const vm = Math.max(innerWidth, innerHeight) / 100;
   blobs.forEach((b, i) => { b.style.transform = `translate3d(${MOVE[i][0] * p * vm}px,${MOVE[i][1] * p * vm}px,0)`; });
-  if (y < innerHeight * 1.6 && W > 680) {               // hero parallax, larger screens only
-    if (photo) photo.style.translate = `0 ${y * 0.10}px`;
-    if (say) say.style.translate = `0 ${y * 0.18}px`;
-  }
   if (!minnal) return;
   let jump = 0;                                          // clears each hurdle as he reaches it
   for (const h of HURDLES) { const d = Math.abs(p - h) * (W - size) / (size * 0.62); if (d < 1) jump = Math.max(jump, Math.cos(d * Math.PI / 2)); }
@@ -89,10 +84,10 @@ if ('IntersectionObserver' in window) {
     es.forEach(e => e.isIntersecting ? there.add(e.target) : there.delete(e.target));
     lane.classList.toggle('away', there.size > 0); if (!calm.matches) wake();
   }, { rootMargin: '-12% 0px -12% 0px' });
-  ['game', 'coachcat', 'fancat'].forEach(i => $(i) && io.observe($(i)));
+  ['game', 'storyclock', 'fancat'].forEach(i => $(i) && io.observe($(i)));
 
   /* menu highlight */
-  const links = [...document.querySelectorAll('nav a')], byId = new Map(links.map(a => [a.hash.slice(1), a]));
+  const links = [...document.querySelectorAll('.menu a')], byId = new Map(links.map(a => [a.hash.slice(1), a]));
   const at = new IntersectionObserver(es => es.forEach(e => { const a = byId.get(e.target.id); if (a) a.classList.toggle('on', e.isIntersecting); }), { rootMargin: '-45% 0px -54% 0px' });
   byId.forEach((a, id) => $(id) && at.observe($(id)));
 

@@ -41,8 +41,7 @@ const ease='cubic-bezier(.16,1,.3,1)';
 const fx=el=>{if(el.id==='clock')return sweep();
 if(el.matches('.bar i'))return el.animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0)'}],{duration:1300,easing:ease});
 if(el.matches('.num'))return count(el);
-if(el.matches('.rec figure'))return el.animate([{clipPath:'inset(0 0 100% 0)',transform:'translateY(40px)'},{clipPath:'inset(0)',transform:'none'}],{duration:1000,easing:ease});
-el.animate([{transform:'translateX(-48px) skewX(-8deg)'},{transform:'none'}],{duration:800,easing:ease})};
+if(el.matches('.rec figure'))return el.animate([{clipPath:'inset(0 0 100% 0)',transform:'translateY(40px)'},{clipPath:'inset(0)',transform:'none'}],{duration:1000,easing:ease});};
 if(!calm&&'IntersectionObserver' in window){const see=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){see.unobserve(e.target);fx(e.target)}}),{threshold:.05});
-document.querySelectorAll('h2,.page h1,.lead,.end,.num,.bar i,.rec figure,#clock').forEach(e=>see.observe(e))}
+document.querySelectorAll('.num:not(#sc-time),.bar i,.rec figure,#clock').forEach(e=>see.observe(e))}
 }
