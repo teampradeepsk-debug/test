@@ -29,8 +29,17 @@ $('run').onclick=()=>{if(raf)return stop();t0=performance.now();$('run').textCon
 // The clock sweeps through the race once when it comes into view.
 sweep=()=>{const a=performance.now(),f=n=>{if(raf)return;const k=Math.min(1,Math.max(0,(n-a)/3200));show(k<1?T*(1-(1-k)**2):T);if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)};
 }
-const copy=async(t,ok,no)=>{try{await navigator.clipboard.writeText(t);ok()}catch{no()}};
-$('copymail').onclick=()=>copy(MAIL,()=>$('copymail').textContent='Address copied',()=>$('copymail').textContent='Select the address below');
+// Connect by email opens the visitor's email app. If the page is still in front after a moment, no app opened, so Gmail opens instead.
+for(const a of document.querySelectorAll('#connect a[href^="mailto:"]'))a.addEventListener('click',()=>{
+  let left=false;const away=()=>{left=true};
+  addEventListener('blur',away);addEventListener('pagehide',away);document.addEventListener('visibilitychange',away);
+  setTimeout(()=>{
+    removeEventListener('blur',away);removeEventListener('pagehide',away);document.removeEventListener('visibilitychange',away);
+    if(left||document.hidden||!document.hasFocus())return;
+    const u='https://mail.google.com/mail/?view=cm&fs=1&to='+MAIL+'&su='+encodeURIComponent('Connecting with Pradeep'),w=open(u,'_blank');
+    if(w)w.opener=null;else location.href=u;
+  },1500);
+});
 
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 if($('still'))$('still').onclick=()=>{const on=document.documentElement.classList.toggle('still');$('still').textContent=on?'Play':'Pause';$('still').setAttribute('aria-pressed',on)};
