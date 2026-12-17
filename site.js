@@ -29,15 +29,24 @@ $('run').onclick=()=>{if(raf)return stop();t0=performance.now();$('run').textCon
 // The clock sweeps through the race once when it comes into view.
 sweep=()=>{const a=performance.now(),f=n=>{if(raf)return;const k=Math.min(1,Math.max(0,(n-a)/3200));show(k<1?T*(1-(1-k)**2):T);if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)};
 }
-// Connect by email opens the visitor's email app. If the page is still in front after a moment, no app opened, so Gmail opens instead.
-for(const a of document.querySelectorAll('#connect a[href^="mailto:"]'))a.addEventListener('click',()=>{
+// Connect by email opens the visitor's email app, or Gmail when no app opens. Your page always stays open:
+// on a computer this happens in a new tab, and on a phone the app opens over the page.
+const GMAIL='https://mail.google.com/mail/?view=cm&fs=1&to='+MAIL+'&su='+encodeURIComponent('Connecting with Pradeep');
+for(const a of document.querySelectorAll('#connect a[href^="mailto:"]'))a.addEventListener('click',e=>{
+  const tab=matchMedia('(pointer:coarse)').matches?null:open('','_blank');
+  if(tab){
+    e.preventDefault();
+    tab.document.write('<!DOCTYPE html><html lang="en"><title>Email Pradeep</title><meta name="viewport" content="width=device-width"><body style="margin:0;min-height:100vh;display:grid;place-content:center;gap:18px;padding:24px;text-align:center;background:#cc0013;color:#fff3e0;font:600 22px/1.4 Helvetica,Arial,sans-serif"><div>Opening your email app</div><a style="color:#ffcb3d" href="'+GMAIL.replace(/&/g,'&amp;')+'">Use Gmail instead</a>');
+    tab.document.close();tab.location.href=a.href;
+    setTimeout(()=>{try{if(tab.closed||!tab.document.hasFocus())return;tab.opener=null;tab.location.replace(GMAIL)}catch{/* a web mail page is already open there */}},1500);
+    return;
+  }
   let left=false;const away=()=>{left=true};
   addEventListener('blur',away);addEventListener('pagehide',away);document.addEventListener('visibilitychange',away);
   setTimeout(()=>{
     removeEventListener('blur',away);removeEventListener('pagehide',away);document.removeEventListener('visibilitychange',away);
     if(left||document.hidden||!document.hasFocus())return;
-    const u='https://mail.google.com/mail/?view=cm&fs=1&to='+MAIL+'&su='+encodeURIComponent('Connecting with Pradeep'),w=open(u,'_blank');
-    if(w)w.opener=null;else location.href=u;
+    const w=open(GMAIL,'_blank');if(w)w.opener=null;else location.href=GMAIL;
   },1500);
 });
 
