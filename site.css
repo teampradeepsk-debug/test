@@ -187,7 +187,7 @@ h1{font-size:clamp(40px,6vw,76px)}
 
 /* ---------- Flowing menu (React Bits) ---------- */
 #more>.in.flow{padding:0;overflow:hidden}
-.flow .flowing-menu{height:clamp(330px,52svh,520px);background:none!important;--flowing-menu-border:var(--line)!important}
+.flow .flowing-menu{height:clamp(450px,78svh,760px);background:none!important;--flowing-menu-border:var(--line)!important}
 .flow .flowing-menu__label{font-weight:700;letter-spacing:-.05em;font-size:clamp(27px,min(44cqh,7.4cqw),104px);padding-bottom:.14em}
 .flow .flowing-menu__part-text{font-weight:700;letter-spacing:-.045em}
 .flow .flowing-menu__index,.flow .flowing-menu__end{display:none}.flow .flowing-menu__link{grid-template-columns:minmax(0,1fr)!important;padding:0 clamp(20px,4.6vw,68px)}
@@ -195,3 +195,10 @@ h1{font-size:clamp(40px,6vw,76px)}
 .ln{overflow:clip;overflow-clip-margin:.12em;padding-bottom:.1em;margin-bottom:-.1em}
 #story>.in{background:linear-gradient(150deg,#8a0c0ceb,#4a0706f2 45%,#2c0403f5)}
 @media(max-width:900px){.clockbox{background:linear-gradient(#520907 84%,#52090700)}}
+
+/* Story and Connect on their own pages */
+h1.h2{font-size:inherit}
+#story h1.h2,#connect h1.h2{font-size:clamp(40px,6vw,76px);line-height:1;letter-spacing:-.045em;margin:0 0 .3em}
+main#top>#story{padding-top:72px}
+.solo{min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding-top:72px}
+.flow li:nth-child(4) .flowing-menu__image{background-position:50% 36%}.flow li:nth-child(5) .flowing-menu__image{background-position:50% 5%}

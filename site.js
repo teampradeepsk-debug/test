@@ -11,7 +11,7 @@ const NEWS=[
 ['Sportskeeda','Meet the new national record holder','Feb 2025','https://www.sportskeeda.com/athletics/news-who-pradeep-senthilkumar-all-need-know-national-record-holder'],
 ['The Hindu',"Beant Singh's under-20 meet record goes",'Jun 2022','https://www.thehindu.com/sport/athletics/pradeep-senthilkumar-breaks-beant-singhs-record/article65494583.ece/amp/']];
 if($('list'))$('list').innerHTML=NEWS.map(n=>`<a href="${n[3]}"><b>${n[0]}</b><strong>${n[1]}</strong><span>${n[2]}</span></a>`).join('');
-const O=window.Ottam,fan=O&&O.mount($('fancat'),'cheering');   // the cheetah; pages still work without mascot.js
+const O=window.Ottam,fan=O&&$('fancat')&&O.mount($('fancat'),'cheering');   // the cheetah; pages still work without mascot.js
 addEventListener('ottam:finish',()=>{if(fan){fan.show('celebrating');setTimeout(()=>fan.show('cheering'),3600)}});
 let sweep=()=>{};
 // The track on the times page.
@@ -30,7 +30,7 @@ $('run').onclick=()=>{if(raf)return stop();t0=performance.now();$('run').textCon
 sweep=()=>{const a=performance.now(),f=n=>{if(raf)return;const k=Math.min(1,Math.max(0,(n-a)/3200));show(k<1?T*(1-(1-k)**2):T);if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)};
 }
 const copy=async(t,ok,no)=>{try{await navigator.clipboard.writeText(t);ok()}catch{no()}};
-$('copymail').onclick=()=>copy(MAIL,()=>$('copymail').textContent='Address copied',()=>$('copymail').textContent='Select the address below');
+if($('copymail'))$('copymail').onclick=()=>copy(MAIL,()=>$('copymail').textContent='Address copied',()=>$('copymail').textContent='Select the address below');
 
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 if($('still'))$('still').onclick=()=>{const on=document.documentElement.classList.toggle('still');$('still').textContent=on?'Play':'Pause';$('still').setAttribute('aria-pressed',on)};
