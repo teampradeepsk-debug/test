@@ -9,7 +9,7 @@ const ITEMS = [
   ['ugc',      'Video for your channels', 'You post it, Pradeep does not']
 ];
 const ADS = ['No', '30 days', '90 days'], EXCL = ['None', '1 month', '3 months'];
-const MAIL = 'teampradeepsk1205@gmail.com';
+const MAIL = 'teampradeepsk@gmail.com';
 
 const $ = i => document.getElementById(i), val = i => $(i).value.trim(), note = t => { $('b-note').textContent = t; };
 const n = Object.fromEntries(ITEMS.map(i => [i[0], 0]));

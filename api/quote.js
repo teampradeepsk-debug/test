@@ -3,7 +3,7 @@
    QUOTE_RATES        prices, as JSON
    GMAIL_APP_PASSWORD lets this send from the team's Gmail */
 const nodemailer = require('nodemailer');
-const TEAM = 'teampradeepsk1205@gmail.com';
+const TEAM = 'teampradeepsk@gmail.com';
 const NAMES = { video: 'Video on Instagram, YouTube Shorts and TikTok', reel: 'Instagram Reel', carousel: 'Instagram photo or carousel', short: 'YouTube Short', stories: 'Instagram Stories, three frames', ugc: 'Video for your own channels' };
 const ADS = ['No', '30 days', '90 days'], EXCL = ['None', '1 month', '3 months'];
 const SITES = /^https:\/\/((www\.)?pradeepsenthilkumar\.in|pradeepsk\.vercel\.app)$/;

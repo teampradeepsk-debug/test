@@ -1,6 +1,6 @@
 /* Shared by every page: news list, track animation, small motion effects. */
 {
-const $=i=>document.getElementById(i),MAIL='teampradeepsk1205@gmail.com';
+const $=i=>document.getElementById(i),MAIL='teampradeepsk@gmail.com';
 // Add an article: [outlet, title, date, link], newest first.
 const NEWS=[
 ['Oklahoma State Athletics','Indian 800 m record falls on day one of a split-meet weekend','Jan 2026','https://okstate.com/news/2026/1/30/cowboy-cross-country-track-pradeep-kumar-breaks-indian-national-record-in-800-meters-as-cowboys-wrap-successful-first-day-of-split-meet-weekend'],
