@@ -18,7 +18,11 @@ if (calm) root.classList.add('calm');
 /* ---------- Smooth scrolling ---------- */
 let lenis = null;
 if (!calm) {
-  lenis = window.lenis = new Lenis({ lerp: 0.11, anchors: true });
+  /* lerp: how much of the gap to the target is closed each frame. Lower glides longer.
+     Phones keep their own native momentum, which already feels right under a finger. */
+  const glide = t => 1 - Math.pow(1 - t, 4);
+  lenis = window.lenis = new Lenis({ lerp: 0.075, wheelMultiplier: 0.95, touchMultiplier: 1,
+    anchors: { duration: 1.4, easing: glide }, autoRaf: false });
   lenis.on('scroll', ScrollTrigger.update);
   gsap.ticker.add(t => lenis.raf(t * 1000));
   gsap.ticker.lagSmoothing(0);
@@ -125,7 +129,7 @@ if (clock) {
     ScrollTrigger.create({ trigger: '.laps', start: 'top 45%', end: 'bottom 88%', onUpdate: s => run(s.progress), onRefresh: s => run(s.progress) });
     document.fonts.ready.then(() => document.querySelectorAll('.ch p').forEach(p => {
       SplitText.create(p, { type: 'words', autoSplit: false, onSplit: s => gsap.fromTo(s.words, { opacity: 0.2 }, { opacity: 1, stagger: 0.1, ease: 'none',
-        scrollTrigger: { trigger: p, start: 'top 90%', end: innerWidth > 900 ? 'bottom 58%' : 'bottom 78%', scrub: true } }) });
+        scrollTrigger: { trigger: p, start: 'top 90%', end: innerWidth > 900 ? 'bottom 58%' : 'bottom 78%', scrub: 0.5 } }) });
     }));
   }
 }
@@ -144,9 +148,9 @@ if (hero && !calm) {
       .add(() => split.revert());
   } else split.revert();
   /* leaving the opening: each line takes its own lane, and Pradeep comes forward */
-  const st = { trigger: 'header', start: 'top top', end: 'bottom 15%', scrub: true };
+  const st = { trigger: 'header', start: 'top top', end: 'bottom 15%', scrub: 0.6 };
   names.forEach((n, i) => gsap.fromTo(n, { x: 0 }, { x: () => innerWidth * [0.16, 0.34, 0.58][i], ease: 'none', scrollTrigger: { ...st, invalidateOnRefresh: true } }));
-  gsap.fromTo('.say', { autoAlpha: 1 }, { autoAlpha: 0, ease: 'none', immediateRender: false, scrollTrigger: { trigger: 'header', start: 'top top', end: '28% top', scrub: true } });
+  gsap.fromTo('.say', { autoAlpha: 1 }, { autoAlpha: 0, ease: 'none', immediateRender: false, scrollTrigger: { trigger: 'header', start: 'top top', end: '28% top', scrub: 0.4 } });
   gsap.fromTo(throne, { scale: 1 }, { scale: 1.16, ease: 'none', scrollTrigger: { ...st } });
 }
 
