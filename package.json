@@ -5,6 +5,7 @@
     "motion": "esbuild src/motion.jsx --bundle --minify --target=es2020,safari15 --jsx=automatic --jsx-import-source=preact --alias:react=preact/compat --alias:@hugeicons/react=./src/hugeicons-stub.js --alias:@hugeicons/core-free-icons=./src/hugeicons-stub.js --legal-comments=inline --outfile=motion.js"
   },
   "dependencies": {
+    "@vercel/blob": "^3.0.0",
     "nodemailer": "^10.6.7"
   },
   "devDependencies": {

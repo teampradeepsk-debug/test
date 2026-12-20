@@ -23,7 +23,8 @@ const BOOSTS = {
 };
 const C = { red:'#cc0013', deep:'#560f0b', ink:'#330906', cream:'#fff3e0', gold:'#f6b335', goldDark:'#d98e1c',
             belly:'#ffe9c4', peach:'#ffdcb8', yellow:'#ffcb3d', cone:'#ff7420' };
-const SAVE = 'run-with-pradeep-best';
+const SAVE = 'run-with-pradeep-best', NAME = 'run-with-pradeep-name';
+const BOARD = '/api/scores', BOARD_MIN = 20, BOARD_SIZE = 10;   // shared leaderboard: normal pace, runs of 20 m or more
 
 /* ---------- Markup and styles (shadow DOM keeps them away from the page) ---------- */
 const HTML = `
@@ -58,6 +59,21 @@ kbd{font:inherit;font-weight:700}
 .panel :focus-visible{outline-color:#330906}
 .boosts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px 26px;margin:18px 0 0;padding:18px 0 0;border-top:1px solid #fff3e040;list-style:none}
 .boosts li{display:flex;align-items:center;gap:12px;line-height:1.3}.boosts canvas{width:44px;height:44px;flex:none}.boosts b{display:block}
+.board{margin-top:26px;padding-top:22px;border-top:1px solid #fff3e040}
+h3{margin:0 0 12px;font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing:-.035em}
+.lb{margin:0;padding:0;list-style:none;max-width:560px;font-variant-numeric:tabular-nums}
+.lb li{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;margin:0 -10px;padding:9px 10px;border-radius:4px;border-bottom:1px solid #fff3e026}
+.lb li:first-child{font-size:1.12em;font-weight:700}.lb li:first-child .n{color:#ffcb3d}
+.lb .n{font-weight:700}.lb .who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb li.me{background:#fff3e01f}
+.lb li.none{display:block;opacity:.85}
+.fine{margin-top:10px;font-size:14px;opacity:.8}
+.lbf{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 12px;max-width:560px;margin-bottom:18px;padding:16px;border-radius:6px;background:#fff3e0;color:#330906}
+.lbf p{flex:1 1 100%;font-weight:700}
+.lbf .nm{flex:1 1 200px;display:flex;flex-direction:column;align-items:stretch;gap:4px;min-height:0;cursor:auto;font-size:15px}
+.lbf input{width:100%;height:48px;padding:0 12px;border:2px solid #b48a7a;border-radius:4px;font:inherit;font-size:17px;color:#330906;background:#fff;accent-color:auto}
+.lbf input:focus-visible{outline-color:#330906;border-color:#330906}
+.lbf :focus-visible{outline-color:#330906}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:600px){.stage{border-radius:0}.edge{padding:0}.hud{top:8px;right:12px;gap:14px;font-size:13px}.toast{top:8px;left:10px;padding:5px 10px;font-size:14px}.panel{gap:8px;padding:48px 0 12px 18px;font-size:15px;line-height:1.35;inset:0 42% 0 0}.panel button{padding:8px 16px}}
 </style>
@@ -80,6 +96,13 @@ kbd{font:inherit;font-weight:700}
     <li><canvas data-boost="shield" width="88" height="88" aria-hidden="true"></canvas><span><b>Coconut water</b>Saves you from one crash</span></li>
     <li><canvas data-boost="spikes" width="88" height="88" aria-hidden="true"></canvas><span><b>Golden spikes</b>Jump again in mid-air</span></li>
   </ul></div>
+  <div class="pad"><div class="board" id="board"><h3>Leaderboard</h3>
+    <form class="lbf" id="lbf" hidden><p id="lbmsg"></p>
+      <label class="nm">Your name<input id="lbname" maxlength="16" autocomplete="nickname" autocapitalize="words" spellcheck="false" required></label>
+      <button id="lbsave" type="submit">Add to leaderboard</button></form>
+    <ol class="lb" id="lb"><li class="none">Loading the top runners.</li></ol>
+    <p class="fine">Top ${BOARD_SIZE}, one run per name. Normal pace only, from ${BOARD_MIN} m.</p>
+  </div></div>
   <div class="sr" id="say" role="status" aria-live="polite"></div>
 </div></section>`;
 
@@ -282,6 +305,7 @@ class RunWithPradeep extends HTMLElement {
       const inside = e.composedPath().includes(this), running = this.state === 'running';
       if (e.ctrlKey || e.metaKey || e.altKey || (!inside && !running)) return;
       const from = e.composedPath()[0];
+      if (from instanceof Element && from.matches('input:not([type=checkbox])')) return;   // typing a name
       if (!inside && from instanceof Element && from.closest('input,textarea,select,button,a,[contenteditable]')) return;
       const jump = e.code === 'Space' || e.code === 'ArrowUp';
       if (jump) {
@@ -302,7 +326,9 @@ class RunWithPradeep extends HTMLElement {
     this.sizer = new ResizeObserver(() => this.fit());
     this.looker = new IntersectionObserver(es => { this.seen = es[es.length - 1].isIntersecting; if (this.seen) this.wake(); else this.halt(); });
     this.listen(); this.fit();
-    const near = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { near.disconnect(); loadFrames(); } }, { rootMargin: '1200px' }); near.observe(this);
+    const near = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { near.disconnect(); this.loadBoard(); loadFrames(); } }, { rootMargin: '1200px' }); near.observe(this);
+    E.lbf.addEventListener('submit', e => { e.preventDefault(); this.join(); });
+    try { E.lbname.value = localStorage.getItem(NAME) || ''; } catch (e) { /* no storage */ }
   }
   listen() {
     addEventListener('keydown', this.onKey); addEventListener('keyup', this.onUp); addEventListener('pointerup', this.onUp); addEventListener('pointercancel', this.onUp);
@@ -338,6 +364,9 @@ class RunWithPradeep extends HTMLElement {
     this.clear(); this.state = 'running'; const E = this.el;
     E.panel.hidden = true; E.toast.hidden = true; E.pause.disabled = false; E.pause.textContent = 'Pause'; E.dist.textContent = '0 m';
     E.stage.classList.add('live'); E.stage.focus({ preventScroll: true }); this.say('Go!'); this.last = 0; this.wake();
+    const run = this.runId = (this.runId || 0) + 1; this.ticket = null;
+    if (this.mode === 'normal') fetch(BOARD, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"start":1}' })
+      .then(r => r.ok ? r.json() : null).then(j => { if (j && run === this.runId) this.ticket = j.ticket; }).catch(() => {});
   }
   halt() {
     if (this.state !== 'running') return;
@@ -352,11 +381,52 @@ class RunWithPradeep extends HTMLElement {
     if (this.won) { this.bests[this.mode] = m; this.save(); this.showBest(); }
     if (!this.calm) { this.shake = .28; if (this.won) this.burst(90); }
     const t = this.won ? (old ? `${m} m, up from ${old} m.` : `${m} m. That's your mark to beat.`) : `You ran ${m} m. Your best is ${old} m.`;
-    this.panel(this.won ? 'New personal best!' : 'So close!', t, 'Run again');
-    this.say((this.won ? 'New personal best! ' : 'Race over. ') + t);
+    const ranks = this.mode === 'normal' && this.ticket && m >= BOARD_MIN && this.top && (this.top.length < BOARD_SIZE || m > this.top[this.top.length - 1].meters);
+    const extra = ranks ? ' You made the leaderboard: add your name below.' : '';
+    this.panel(this.won ? 'New personal best!' : 'So close!', t + extra, 'Run again');
+    this.say((this.won ? 'New personal best! ' : 'Race over. ') + t + extra);
+    if (ranks) { this.pending = { ticket: this.ticket, meters: m }; E.lbmsg.textContent = `${m} m makes the top ${BOARD_SIZE}.`; E.lbf.hidden = false; E.lbsave.disabled = false; }
     E.go.focus({ preventScroll: true });
   }
   get meters() { return Math.floor(this.run / SET.perMeter); }
+
+  /* shared leaderboard */
+  loadBoard() {
+    fetch(BOARD).then(r => r.ok ? r.json() : Promise.reject()).then(j => this.list(j.top))
+      .catch(() => { if (!this.top) this.el.lb.innerHTML = '<li class="none">The leaderboard is resting. Your own best still counts above.</li>'; });
+  }
+  list(top, mine) {
+    this.top = top || []; const ol = this.el.lb; ol.textContent = '';
+    if (!this.top.length) { ol.innerHTML = '<li class="none">No one yet. Run 20 m or more at normal pace to be first.</li>'; return; }
+    this.top.forEach((e, i) => {
+      const li = document.createElement('li'), cell = (c, t) => { const s = document.createElement('span'); s.className = c; s.textContent = t; li.append(s); };
+      cell('n', i + 1); cell('who', e.name); cell('m', e.meters + ' m'); if (mine && e.name === mine) li.className = 'me'; ol.append(li);
+    });
+  }
+  join() {
+    const E = this.el, p = this.pending, name = E.lbname.value.replace(/\s+/g, ' ').trim();
+    if (!p) return;
+    if (name.length < 2) { E.lbmsg.textContent = 'Use at least 2 letters for your name.'; E.lbname.focus(); return; }
+    E.lbsave.disabled = true; E.lbmsg.textContent = 'Saving your run.';
+    try { localStorage.setItem(NAME, name); } catch (e) { /* no storage */ }
+    fetch(BOARD, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ticket: p.ticket, meters: p.meters, name }) })
+      .then(r => r.json().catch(() => ({})).then(j => ({ ok: r.ok, status: r.status, j })))
+      .then(({ ok, status, j }) => {
+        if (j.top) this.list(j.top, name);
+        if (ok) {
+          this.pending = null; E.lbf.hidden = true;
+          this.say(j.kept ? `Your better run is still on the leaderboard, ${name}.` : `${name} is number ${j.rank} on the leaderboard with ${p.meters} m.`);
+          return;
+        }
+        E.lbsave.disabled = false;
+        E.lbmsg.textContent = j.error === 'name' ? 'Use 2 to 16 letters or numbers, and keep it friendly.'
+          : status === 409 ? 'That run is already on the leaderboard.'
+          : j.error === 'run' ? 'That run could not be checked, so it was not saved.'
+          : status === 429 ? 'Too many tries. Wait a few minutes and try again.' : 'Could not reach the leaderboard. Try again.';
+        if (status === 409 || j.error === 'run') { this.pending = null; E.lbsave.disabled = true; }
+      })
+      .catch(() => { E.lbsave.disabled = false; E.lbmsg.textContent = 'Could not reach the leaderboard. Try again.'; });
+  }
   press() { this.held = true; this.want = .13; }
 
   /* sizing: the world keeps its own units, so phones and desktops play alike */
