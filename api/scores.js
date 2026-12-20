@@ -8,7 +8,7 @@ const crypto = require('crypto');
 const { get, put } = require('@vercel/blob');
 
 const FILE = 'leaderboard.json', TOP = 10, MIN_METERS = 20;
-const FASTEST = 32;                                     // meters a second, above the game's top speed with every booster
+const FASTEST = 44;                                     // meters a second, above the game's top speed with every booster (1000 x 1.6 / 40)
 const SITES = /^https:\/\/((www\.)?pradeepsenthilkumar\.in|pradeepsk\.vercel\.app)$/;
 const RUDE = /(fuck|shit|bitch|cunt|nigg|fag|slut|whore|dick|pussy|bastard|rape|nazi|hitler|porn|sex|asshole|thevdiya|koothi|chutiya|madarchod|bhenchod|randi)/i;
 

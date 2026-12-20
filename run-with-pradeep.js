@@ -6,8 +6,11 @@ if (!window.customElements || customElements.get('run-with-pradeep')) return;
 /* ---------- Settings you can change ---------- */
 const SET = {
   startSpeed: 330,   // how fast a run begins
-  topSpeed: 760,     // fastest it ever gets
+  topSpeed: 760,     // top speed on the first lap
+  topSpeedMax: 1000, // top speed on the last lap
   speedUp: 7,        // speed gained each second
+  lap: 150,          // meters in each lap; every lap is faster, tighter and adds a new obstacle
+  laps: 6,           // after this many laps it stops getting harder
   jump: 880,         // jump strength
   gravity: 2600,
   perMeter: 40,      // track length drawn for one meter
@@ -16,6 +19,38 @@ const SET = {
   turboTime: 3.6,    // seconds of Minnal mode
   spikesTime: 9      // seconds of golden spikes
 };
+/* what each lap brings: obstacle weights, and how much closer they come */
+const LAPS = [
+  { name: 'Lap 1', note: 'Warm up',                      mix: { hurdle: 5, cone: 4, cones: 1 } },
+  { name: 'Lap 2', note: 'Double hurdles',               mix: { hurdle: 4, cone: 3, cones: 2, double: 2 } },
+  { name: 'Lap 3', note: 'Tall barrier: hold the jump',  mix: { hurdle: 4, cone: 2, cones: 2, double: 2, tall: 2 } },
+  { name: 'Lap 4', note: 'Water jump',                   mix: { hurdle: 3, cone: 2, cones: 2, double: 2, tall: 2, water: 2 } },
+  { name: 'Lap 5', note: 'Faster',                       mix: { hurdle: 3, cone: 2, cones: 2, double: 3, tall: 3, water: 2 } },
+  { name: 'Lap 6', note: 'Sunset sprint',                mix: { hurdle: 3, cone: 1, cones: 2, double: 3, tall: 3, water: 3 } },
+  { name: 'Lap 7', note: 'Under the floodlights',        mix: { hurdle: 3, cone: 1, cones: 2, double: 3, tall: 4, water: 3 } }
+];
+/* the sky through the run: morning, afternoon, golden hour, sunset, dusk, night */
+const SKY = [
+  { top: '#fff6e8', low: '#ffe2c2', sun: '#ffd2a0', far: '#f6c7a6', stand: '#f4b48c', rim: '#f9cfae', crowd: ['#eda47e', '#e9966f'], pole: '#f8c9a2', lamp: 0 },
+  { top: '#fff0d6', low: '#ffd6a8', sun: '#ffc27a', far: '#f3b98f', stand: '#f0a77c', rim: '#f7c49e', crowd: ['#e8956c', '#e0855e'], pole: '#f3bb91', lamp: 0 },
+  { top: '#ffd9a0', low: '#ffb26b', sun: '#ffab45', far: '#e89a6a', stand: '#e48d5f', rim: '#f0aa7a', crowd: ['#d8774d', '#cf6a43'], pole: '#eaa577', lamp: .1 },
+  { top: '#ffb38a', low: '#ff7f5a', sun: '#ff6a3d', far: '#c96a55', stand: '#c85f48', rim: '#df7f62', crowd: ['#b8503c', '#ab4636'], pole: '#d9876a', lamp: .35 },
+  { top: '#7a3a6a', low: '#e0605a', sun: '#ff5a4a', far: '#7b3f55', stand: '#8a3f45', rim: '#a8544f', crowd: ['#7a3438', '#6c2c33'], pole: '#9a5a5f', lamp: .75 },
+  { top: '#1d1238', low: '#5a2148', sun: '#f6e7c8', far: '#2e1c3d', stand: '#46203a', rim: '#5e2c46', crowd: ['#3c1b31', '#341729'], pole: '#5a3a55', lamp: 1 }
+];
+const mix = (a, b, t) => { const h = x => parseInt(x.slice(1), 16), A = h(a), B = h(b), c = k => Math.round(((A >> k) & 255) * (1 - t) + ((B >> k) & 255) * t);
+  return '#' + ((1 << 24) | (c(16) << 16) | (c(8) << 8) | c(0)).toString(16).slice(1); };
+/* a far skyline with a temple tower, drawn once as shapes */
+const SKYLINE = (() => {
+  const out = [], W = 1400; let x = 0, seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  while (x < W) {
+    if (Math.abs(x - 560) < 40) { out.push({ k: 'gopuram', x: 520, w: 90, h: 118 }); x = 620; continue; }
+    const w = 26 + rnd() * 46, h = 26 + rnd() * 64; out.push({ k: rnd() < .2 ? 'dome' : 'block', x, w, h }); x += w + 4 + rnd() * 10;
+  }
+  return { W, out };
+})();
+SKYLINE.lit = [];
+for (const b of SKYLINE.out) if (b.k === 'block') for (let wy = 8; wy < b.h - 6; wy += 12) for (let wx = 5; wx < b.w - 6; wx += 11) if (((b.x + wx) * 7 + wy * 13) % 5 < 2) SKYLINE.lit.push([b.x + wx, b.h - wy]);
 const BOOSTS = {
   turbo:  { name: 'Minnal mode!', say: 'Minnal mode! Nothing can stop you.' },
   shield: { name: 'Coconut water!', say: 'Coconut water. It saves you from one crash.' },
@@ -74,12 +109,13 @@ h3{margin:0 0 12px;font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing
 .lbf input{width:100%;height:48px;padding:0 12px;border:2px solid #b48a7a;border-radius:4px;font:inherit;font-size:17px;color:#330906;background:#fff;accent-color:auto}
 .lbf input:focus-visible{outline-color:#330906;border-color:#330906}
 .lbf :focus-visible{outline-color:#330906}
+.stage.night .hud,.stage.night .panel{color:#fff3e0;text-shadow:0 1px 3px #1d1238}.stage.night .panel :focus-visible{outline-color:#ffcb3d}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:600px){.stage{border-radius:0}.edge{padding:0}.hud{top:8px;right:12px;gap:14px;font-size:13px}.toast{top:8px;left:10px;padding:5px 10px;font-size:14px}.panel{gap:8px;padding:48px 0 12px 18px;font-size:15px;line-height:1.35;inset:0 42% 0 0}.panel button{padding:8px 16px}}
 </style>
 <section aria-labelledby="title"><div class="wrap">
   <div class="pad"><h2 id="title">Run with Pradeep</h2>
-  <p class="intro">Clear the hurdles and cones, and grab the boosters. Can you last 800 meters, Pradeep's race?</p></div>
+  <p class="intro">Clear the hurdles and grab the boosters. Every 150 m is a new lap: faster, tighter, with new obstacles. Can you last 800 meters, Pradeep's race?</p></div>
   <div class="pad edge"><div class="stage" id="stage" tabindex="0" role="group" aria-label="Cheetah running game. Press Space or the up arrow to jump.">
     <canvas id="cv" aria-hidden="true"></canvas>
     <div class="hud" aria-hidden="true"><span>Distance<b id="dist">0 m</b></span><span>Best<b id="best">0 m</b></span></div>
@@ -242,8 +278,31 @@ function drawMascot(g, x, y, size, o) {
 
 /* ---------- Obstacles ---------- */
 const KINDS = {
-  hurdle: { w: 42, h: 54 }, cone: { w: 30, h: 40 }, cones: { w: 60, h: 40 }
+  hurdle: { w: 42, h: 54 }, cone: { w: 30, h: 40 }, cones: { w: 60, h: 40 },
+  double: { w: 104, h: 54 },     // two hurdles back to back
+  tall:   { w: 44, h: 76 },      // only a held jump clears it
+  water:  { w: 128, h: 20 }      // a water jump: stay in the air across it
 };
+function drawObstacle(g, kind, x, y) {
+  if (kind === 'hurdle') drawHurdle(g, x, y);
+  else if (kind === 'double') { drawHurdle(g, x, y); drawHurdle(g, x + 62, y); }
+  else if (kind === 'tall') drawTall(g, x, y);
+  else if (kind === 'water') drawWater(g, x, y);
+  else { drawCone(g, x, y); if (kind === 'cones') drawCone(g, x + 30, y); }
+}
+function drawTall(g, x, y) {
+  g.lineCap = g.lineJoin = 'round';
+  [x + 7, x + 37].forEach(px => { path(g, [[px, y - 62], [px, y - 2]], 6, C.ink); path(g, [[px, y - 62], [px, y - 2]], 2.4, '#d9c2a6'); path(g, [[px - 7, y - 2], [px + 7, y - 2]], 5, C.ink); });
+  box(g, x, y - 76, 44, 18, 3); g.fillStyle = C.yellow; g.fill();
+  g.save(); g.clip(); g.fillStyle = C.ink; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(x - 4 + i * 14, y - 58); g.lineTo(x + 5 + i * 14, y - 76); g.lineTo(x + 12 + i * 14, y - 76); g.lineTo(x + 3 + i * 14, y - 58); g.fill(); } g.restore();
+  box(g, x, y - 76, 44, 18, 3); g.lineWidth = 2.4; g.strokeStyle = C.ink; g.stroke();
+}
+function drawWater(g, x, y) {
+  g.lineJoin = 'round';
+  box(g, x, y - 20, 128, 20, 5); g.fillStyle = '#e9d6bf'; g.fill(); g.lineWidth = 2.4; g.strokeStyle = C.ink; g.stroke();   // the stone rim
+  box(g, x + 7, y - 15, 114, 13, 4); const w = g.createLinearGradient(0, y - 15, 0, y); w.addColorStop(0, '#6fd3f5'); w.addColorStop(1, '#1d7fbf'); g.fillStyle = w; g.fill();
+  path(g, [[x + 18, y - 10], [x + 38, y - 10]], 2.4, '#e2f7ff'); path(g, [[x + 62, y - 7], [x + 92, y - 7]], 2.4, '#e2f7ff');
+}
 function drawCone(g, x, y) {
   g.lineJoin = 'round'; g.lineWidth = 2.4; g.strokeStyle = C.ink;
   g.beginPath(); g.moveTo(x + 5, y - 5); g.lineTo(x + 12, y - 39); g.lineTo(x + 18, y - 39); g.lineTo(x + 25, y - 5); g.closePath(); g.fillStyle = C.cone; g.fill();
@@ -356,6 +415,7 @@ class RunWithPradeep extends HTMLElement {
   clear() {
     this.run = 0; this.y = 0; this.vy = 0; this.air = false; this.held = false; this.want = 0; this.off = 1;
     this.things = []; this.gap = 520; this.shake = 0; this.passed = false; this.bits = []; this.won = false; this.mark = 0; this.did800 = false;
+    this.lap = 0; this.lapAt = undefined; this.dust = []; this.dustT = 0; this.cam = 0; this.squash = 0; this.wasAir = false;
     this.treats = []; this.junk = []; this.turbo = 0; this.rush = 0; this.spikes = 0; this.shield = false; this.safe = 0; this.spare = false; this.lastBoost = ''; this.nextBoost = SET.firstBoost * SET.perMeter;
     this.speed = this.mode === 'easy' ? 250 : SET.startSpeed; this.startBest = this.bests[this.mode];
   }
@@ -448,9 +508,13 @@ class RunWithPradeep extends HTMLElement {
     this.draw();
     if (this.seen && this.state !== 'paused' && (this.state === 'running' || !this.calm)) this.frame = requestAnimationFrame(n => this.tick(n));
   }
+  /* which lap we are on: relaxed pace climbs slowly and never past lap 3 */
+  get lapNow() { const l = Math.floor(this.meters / SET.lap); return this.mode === 'easy' ? Math.min(2, Math.floor(l / 2)) : Math.min(SET.laps, l); }
   step(dt) {
-    const easy = this.mode === 'easy', top = easy ? 390 : Math.min(SET.topSpeed, (this.W - this.px) * 1.15);
-    this.speed = Math.min(top, this.speed + (easy ? 2.5 : SET.speedUp) * dt);
+    const easy = this.mode === 'easy', L = this.lapNow, lift = L / SET.laps;
+    const top = easy ? 390 : Math.min(SET.topSpeed + (SET.topSpeedMax - SET.topSpeed) * lift, (this.W - this.px) * 1.15 * (1 + .3 * lift));
+    this.speed = Math.min(top, this.speed + (easy ? 2.5 : SET.speedUp + 3 * L) * dt);
+    if (L > this.lap) this.nextLap(L);
     /* Minnal mode eases in and out, and leaves a short safe moment when it ends */
     if (this.turbo > 0) { this.turbo -= dt; if (this.turbo <= 0) this.safe = 1.1; }
     this.rush += ((this.turbo > 0 ? 1 : 0) - this.rush) * Math.min(1, dt * 6);
@@ -464,14 +528,17 @@ class RunWithPradeep extends HTMLElement {
     if (this.air) {
       if (!this.held && this.vy > 520) this.vy = 520;
       this.vy -= SET.gravity * dt; this.y += this.vy * dt;
-      if (this.y <= 0) { this.y = 0; this.vy = 0; this.air = false; }
+      if (this.y <= 0) { const hit = -this.vy; this.y = 0; this.vy = 0; this.air = false; this.squash = Math.min(1, hit / 900); if (!this.calm) this.puff(10); }
     }
+    if (!this.air && !this.calm) { this.dustT -= dt * v / 400; if (this.dustT <= 0) { this.dustT = .09; this.puff(1); } }
     /* obstacles: the gap always leaves time to land and jump again */
     this.gap -= v * dt;
     if (this.gap <= 0) {
-      const r = Math.random(), kind = r < .45 ? 'hurdle' : r < .78 || this.run < 4000 ? 'cone' : 'cones';
+      const kind = this.pick(L);
       this.things.push({ kind, x: this.W + 20 });
-      this.gap = KINDS[kind].w + v * ((easy ? 1.45 : 1.12) + Math.random() * .95);
+      /* seconds until the next one: always more than a full jump (0.68 s) plus time to react */
+      const need = kind === 'tall' || kind === 'double' || kind === 'water' ? .16 : 0;
+      this.gap = KINDS[kind].w + v * ((easy ? 1.45 : Math.max(.84, 1.12 - .045 * L)) + need + Math.random() * (easy ? .95 : Math.max(.45, .95 - .08 * L)));
       /* a booster floats above the obstacle, or in a longer gap of its own */
       if (this.run >= this.nextBoost && this.turbo <= 0 && !this.treats.length) {
         const pick = Object.keys(BOOSTS).filter(b => b !== this.lastBoost && !(b === 'shield' && this.shield) && !(b === 'spikes' && this.spikes > 0));
@@ -501,6 +568,19 @@ class RunWithPradeep extends HTMLElement {
     else if (!this.did800 && m >= 800) { this.did800 = true; this.toast("800 meters! Pradeep's best is 1:47.09", 4); this.say('800 meters! That is Pradeep\'s race.'); if (!this.calm) this.burst(60); }
     else if (m % 200 === 0) this.say(m + ' meters.');
   }
+  pick(L) {
+    const m = LAPS[Math.min(L, LAPS.length - 1)].mix, keys = Object.keys(m).filter(k => k !== 'cones' || this.run > 4000);
+    let r = Math.random() * keys.reduce((a, k) => a + m[k], 0);
+    for (const k of keys) { r -= m[k]; if (r <= 0) return k; } return 'hurdle';
+  }
+  nextLap(L) {
+    this.lap = L; const P = LAPS[Math.min(L, LAPS.length - 1)];
+    this.lapAt = this.time; this.toast(P.note, 2.6); this.say(`${P.name}. ${P.note}.`);
+    if (!this.calm) this.burst(24);
+  }
+  puff(n) {
+    for (let i = 0; i < n; i++) this.dust.push({ x: this.px - 16 + Math.random() * 12, y: 0, vx: -60 - Math.random() * 120 - this.speed * .25, vy: 20 + Math.random() * (n > 1 ? 90 : 40), r: 3 + Math.random() * (n > 1 ? 6 : 3), life: .45 + Math.random() * .25 });
+  }
   take(kind, x) {
     const B = BOOSTS[kind];
     if (kind === 'turbo') this.turbo = SET.turboTime; else if (kind === 'shield') this.shield = true; else { this.spikes = SET.spikesTime; this.spare = true; }
@@ -508,7 +588,7 @@ class RunWithPradeep extends HTMLElement {
   }
   smash(o) {
     o.gone = true; if (this.calm) return;
-    this.junk.push({ kind: o.kind, x: o.x, y: 0, vx: 260 + Math.random() * 200, vy: 420 + Math.random() * 180, r: 0, vr: 5 + Math.random() * 5 });
+    this.junk.push({ kind: o.kind === 'water' || o.kind === 'double' ? 'hurdle' : o.kind, x: o.x, y: 0, vx: 260 + Math.random() * 200, vy: 420 + Math.random() * 180, r: 0, vr: 5 + Math.random() * 5 });
     this.sparkle(o.x + 15, 30, 8);
   }
   sparkle(x, up, n) {
@@ -524,6 +604,11 @@ class RunWithPradeep extends HTMLElement {
     if (!this.el.toast.hidden && this.time > this.toastEnd) this.el.toast.hidden = true;
     for (const b of this.bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 90 * dt; b.r += 5 * dt; if (b.life !== undefined) b.life -= dt; }
     this.bits = this.bits.filter(b => b.y < this.H + 12 && !(b.life <= 0));
+    for (const d of this.dust) { d.x += d.vx * dt; d.y += d.vy * dt; d.vy -= 120 * dt; d.r += 14 * dt; d.life -= dt; }
+    this.dust = this.dust.filter(d => d.life > 0);
+    this.squash = Math.max(0, this.squash - dt * 6);
+    const lookUp = this.state === 'running' || this.state === 'paused' ? Math.min(60, this.y * .28) : 0;   // the camera eases up with a jump
+    this.cam += (lookUp - this.cam) * Math.min(1, dt * (this.calm ? 30 : 5));
     for (const j of this.junk) { j.x += j.vx * dt; j.y += j.vy * dt; j.vy -= 1500 * dt; j.r += j.vr * dt; }
     this.junk = this.junk.filter(j => j.y > -140 && j.x < this.W + 90);
   }
@@ -534,17 +619,58 @@ class RunWithPradeep extends HTMLElement {
     const g = this.g, W = this.W, H = this.H, G = this.ground, calm = this.calm, run = this.run;
     g.setTransform(this.k, 0, 0, this.k, 0, 0); g.lineCap = g.lineJoin = 'round';
     if (this.shake > 0 && !calm) g.translate(Math.sin(this.time * 90) * 5 * this.shake / .28, 0);
-    const sky = g.createLinearGradient(0, 0, 0, G); sky.addColorStop(0, '#fff6e8'); sky.addColorStop(1, '#ffe2c2'); g.fillStyle = sky; g.fillRect(-8, 0, W + 16, H);
-    dot(g, W * .74, G - 150, 62, 62, '#ffd2a0');
+    /* time of day follows the run: one step of sky for each lap */
+    const live = this.state === 'running' || this.state === 'paused' || this.state === 'over';
+    const tod = live ? Math.min(SKY.length - 1, run / SET.perMeter / SET.lap * (SKY.length - 1) / SET.laps) : 0;
+    const i0 = Math.floor(tod), i1 = Math.min(SKY.length - 1, i0 + 1), f = tod - i0, A = SKY[i0], B = SKY[i1], col = k => mix(A[k], B[k], f);
+    const lamp = A.lamp + (B.lamp - A.lamp) * f, night = Math.max(0, (tod - 3.6) / 1.4);
+    if ((night > .45) !== this.dark) { this.dark = night > .45; this.el.stage.classList.toggle('night', this.dark); }
+    g.save(); g.translate(0, this.cam * .5);                // the sky moves least with the camera
+    const sky = g.createLinearGradient(0, -60, 0, G); sky.addColorStop(0, col('top')); sky.addColorStop(1, col('low')); g.fillStyle = sky; g.fillRect(-8, -70, W + 16, H + 70);
+    if (night > 0) { g.globalAlpha = Math.min(1, night); for (let i = 0; i < 46; i++) { const sx = (i * 197 + 31) % W, sy = (i * 89) % (G - 150); dot(g, sx, sy - 40, i % 5 ? 1.2 : 1.9, undefined, '#fff6e8'); } g.globalAlpha = 1; }
+    /* sun sinks through the run, then the moon */
+    const sunY = G - 150 + Math.min(1, tod / 4) * 120 - night * 40, sunC = col('sun');
+    if (night < 1) { const glow = g.createRadialGradient(W * .74, sunY, 10, W * .74, sunY, 140); glow.addColorStop(0, sunC + 'aa'); glow.addColorStop(1, sunC + '00'); g.fillStyle = glow; g.fillRect(W * .74 - 140, sunY - 140, 280, 280); }
+    dot(g, W * .74, sunY, 62 - night * 30, undefined, sunC);
+    if (night > .3) { g.globalAlpha = Math.min(1, (night - .3) * 2); dot(g, W * .74 + 10, sunY - 8, 30, undefined, col('top')); g.globalAlpha = 1; }
+    /* clouds drift slowly, and fade out at night */
+    if (night < 1) { g.globalAlpha = (1 - night) * .85; const cx = calm ? 0 : run * .03 + this.time * 6;
+      for (let i = 0; i < 4; i++) { const x = ((i * 330 + 80 - cx) % (W + 300) + W + 300) % (W + 300) - 150, y = 46 + (i % 3) * 30; g.fillStyle = mix(col('low'), '#ffffff', .55); [[0, 0, 34, 14], [26, -8, 30, 16], [54, 0, 30, 12]].forEach(q => { g.beginPath(); g.ellipse(x + q[0], y + q[1], q[2], q[3], 0, 0, TAU); g.fill(); }); }
+      g.globalAlpha = 1; }
+    /* far skyline with the temple tower */
+    const sx0 = calm ? 0 : run * .05, farC = col('far');
+    g.fillStyle = farC;
+    for (let rep = -1; rep < 3; rep++) for (const b of SKYLINE.out) {
+      const x = b.x + rep * SKYLINE.W - (sx0 % SKYLINE.W); if (x > W + 100 || x + b.w < -100) continue; const base = G - 84;
+      if (b.k === 'block') g.fillRect(x, base - b.h, b.w, b.h);
+      else if (b.k === 'dome') { g.fillRect(x, base - b.h, b.w, b.h); g.beginPath(); g.ellipse(x + b.w / 2, base - b.h, b.w / 2, b.w / 3, 0, Math.PI, TAU); g.fill(); }
+      else { for (let t = 0; t < 6; t++) { const iw = b.w - t * 12, ih = b.h / 6; g.fillRect(x + t * 6, base - ih * (t + 1), iw, ih + 1); } g.fillRect(x + b.w / 2 - 6, base - b.h - 12, 12, 12); }
+    }
+    if (lamp > .2) { g.fillStyle = '#ffe7a8'; g.globalAlpha = (lamp - .2) * .9; const off = sx0 % SKYLINE.W; for (let rep = -1; rep < 3; rep++) for (const q of SKYLINE.lit) { const x = q[0] + rep * SKYLINE.W - off; if (x > -6 && x < W) g.fillRect(x, G - 84 - q[1], 4, 5); } g.globalAlpha = 1; }
+    g.restore();
 
-    /* stadium stands and floodlights; they hold still with reduced motion */
+    g.save(); g.translate(0, this.cam);                     // ground layers move with the camera
+    /* floodlights: they come on as the sun goes down */
     const far = calm ? 0 : run * .1;
-    for (let x = -(far % 520) - 60; x < W + 60; x += 520) { g.fillStyle = '#f8c9a2'; g.fillRect(x + 60, G - 190, 5, 150); box(g, x + 38, G - 206, 49, 22, 4); g.fill(); for (let i = 0; i < 3; i++) dot(g, x + 48 + i * 15, G - 195, 4.6, 4.6, '#fff6e8'); }
-    const mid = calm ? 0 : run * .2;
-    g.fillStyle = '#f4b48c'; g.fillRect(-8, G - 78, W + 16, 78);
-    g.fillStyle = '#f9cfae'; g.fillRect(-8, G - 84, W + 16, 7);
-    for (let r = 0; r < 3; r++) for (let x = -(mid % 22) - 22 + (r % 2) * 11; x < W + 22; x += 22) dot(g, x, G - 62 + r * 17, 4.6, 5.4, r === 1 ? '#e9966f' : '#eda47e');
+    for (let x = -(far % 520) - 60; x < W + 60; x += 520) {
+      if (lamp > .05) { g.globalAlpha = lamp * .5; const beam = g.createLinearGradient(0, G - 196, 0, G); beam.addColorStop(0, '#fff3c4'); beam.addColorStop(1, '#fff3c400'); g.fillStyle = beam;
+        g.beginPath(); g.moveTo(x + 40, G - 196); g.lineTo(x + 86, G - 196); g.lineTo(x + 190, G); g.lineTo(x - 70, G); g.closePath(); g.fill(); g.globalAlpha = 1; }
+      g.fillStyle = col('pole'); g.fillRect(x + 60, G - 190, 5, 150); box(g, x + 38, G - 206, 49, 22, 4); g.fill();
+      for (let i = 0; i < 3; i++) { if (lamp > .05) { g.globalAlpha = lamp; dot(g, x + 48 + i * 15, G - 195, 10, undefined, '#fff3c466'); g.globalAlpha = 1; } dot(g, x + 48 + i * 15, G - 195, 4.6, 4.6, lamp > .3 ? '#fffbe8' : '#fff6e8'); }
+    }
+    /* the crowd bounces, more when you are flying, and waves flags */
+    const mid = calm ? 0 : run * .2, cheer = calm ? 0 : (this.state === 'running' ? 1.2 + Math.min(2.5, this.speed / 400) : .6);
+    g.fillStyle = col('stand'); g.fillRect(-8, G - 78, W + 16, 78);
+    g.fillStyle = col('rim'); g.fillRect(-8, G - 84, W + 16, 7);
+    const cr = A.crowd.map((c, k) => mix(c, B.crowd[k], f));
+    for (let rr = 0; rr < 3; rr++) { g.fillStyle = rr === 1 ? cr[1] : cr[0];
+      for (let x = -(mid % 22) - 22 + (rr % 2) * 11; x < W + 22; x += 22) { const wx = x + mid, bob = Math.max(0, Math.sin(this.time * 9 + wx * .37 + rr)) * cheer; g.beginPath(); g.ellipse(x, G - 62 + rr * 17 - bob, 4.6, 5.4, 0, 0, TAU); g.fill(); } }
+    for (let x = -(mid % 154) - 154; x < W + 154; x += 154) { const wx = Math.round((x + mid) / 154), fx = x + 40, wave = calm ? 0 : Math.sin(this.time * 7 + wx) * 4, fc = wx % 2 ? C.yellow : C.red;
+      path(g, [[fx, G - 58], [fx, G - 92]], 2, C.ink); g.beginPath(); g.moveTo(fx, G - 92); g.quadraticCurveTo(fx + 12, G - 96 + wave, fx + 24, G - 90 + wave); g.lineTo(fx + 24, G - 76 + wave); g.quadraticCurveTo(fx + 12, G - 82 + wave, fx, G - 78); g.closePath(); g.fillStyle = fc; g.fill(); }
     g.fillStyle = C.cream; g.fillRect(-8, G - 21, W + 16, 13); g.fillStyle = C.deep; g.fillRect(-8, G - 8, W + 16, 8);
+    /* speed lines once Minnal is really moving */
+    if (!calm && this.state === 'running' && this.speed > 560) { const k = Math.min(1, (this.speed - 560) / 400); g.globalAlpha = .35 * k; g.fillStyle = '#fffaf2';
+      for (let i = 0; i < 7; i++) { const y = 30 + ((i * 53) % (G - 120)), len = 60 + (i % 3) * 40, x = W - ((this.time * this.speed * 1.4 + i * 211) % (W + len)); g.fillRect(x, y, len, 2); } g.globalAlpha = 1; }
 
     /* things at fixed distances: boards, your best, the 800 m arch */
     const at = m => this.px + m * SET.perMeter - run;
@@ -560,9 +686,9 @@ class RunWithPradeep extends HTMLElement {
     g.fillStyle = C.cream; g.fillRect(-8, G, W + 16, 3); g.fillRect(-8, G + 19, W + 16, 3); g.fillRect(-8, G + 44, W + 16, 4);
     g.fillStyle = '#ffffff55'; for (let x = -(run % 160) - 160; x < W + 160; x += 160) { g.fillRect(x + 20, G + 10, 34, 3); g.fillRect(x + 90, G + 32, 46, 4); }
 
-    if (this.state === 'running' || this.state === 'paused') for (const o of this.things) { dot(g, o.x + KINDS[o.kind].w / 2, G + 8, KINDS[o.kind].w * .62, 4, '#5a000880'); if (o.kind === 'hurdle') drawHurdle(g, o.x, G + 8); else { drawCone(g, o.x, G + 8); if (o.kind === 'cones') drawCone(g, o.x + 30, G + 8); } }
+    if (this.state === 'running' || this.state === 'paused') for (const o of this.things) { if (o.kind !== 'water') dot(g, o.x + KINDS[o.kind].w / 2, G + 8, KINDS[o.kind].w * .62, 4, '#5a000880'); drawObstacle(g, o.kind, o.x, G + 8); }
 
-    if (this.state !== 'ready') for (const j of this.junk) { const K = KINDS[j.kind]; g.save(); g.translate(j.x + K.w / 2, G + 8 - j.y - K.h / 2); g.rotate(j.r); if (j.kind === 'hurdle') drawHurdle(g, -K.w / 2, K.h / 2); else { drawCone(g, -K.w / 2, K.h / 2); if (j.kind === 'cones') drawCone(g, 0, K.h / 2); } g.restore(); }
+    if (this.state !== 'ready') for (const j of this.junk) { const K = KINDS[j.kind]; g.save(); g.translate(j.x + K.w / 2, G + 8 - j.y - K.h / 2); g.rotate(j.r); drawObstacle(g, j.kind, -K.w / 2, K.h / 2); g.restore(); }
     if (this.state === 'running' || this.state === 'paused') for (const t of this.treats) drawBoost(g, t.kind, t.x, G + 8 - 135 + (calm ? 0 : Math.sin(this.time * 5) * 4), 1);
 
     /* cheetah: large on the panels, smaller in the race */
@@ -577,10 +703,14 @@ class RunWithPradeep extends HTMLElement {
       }
       if (this.rush > .05) { const gl = g.createRadialGradient(this.px, G - 46 - this.y, 20, this.px, G - 46 - this.y, 84); gl.addColorStop(0, '#ffdf7aee'); gl.addColorStop(1, '#ffcb3d00'); g.globalAlpha = this.rush; g.fillStyle = gl; g.beginPath(); g.arc(this.px, G - 46 - this.y, 84, 0, TAU); g.fill(); g.globalAlpha = 1; }
       if (!calm && !this.air && this.speed > 430 && this.rush < .05) { g.globalAlpha = .55; for (let i = 0; i < 3; i++) path(g, [[this.px - 62 - i * 9, G - 24 - i * 22], [this.px - 92 - i * 12, G - 24 - i * 22]], 3, '#fffaf2'); g.globalAlpha = 1; }
-      drawMascot(g, this.px, G + 8 - this.y, 1, pose);
+      for (const d of this.dust) { g.globalAlpha = Math.max(0, d.life * 1.4) * .7; dot(g, d.x, G + 6 - d.y, d.r, d.r * .8, lamp > .5 ? '#b98a8a' : '#f3d2b0'); } g.globalAlpha = 1;
+      const sq = this.squash * .16, lean = this.air ? Math.max(-.12, Math.min(.12, -this.vy / 6000)) : 0;
+      g.save(); g.translate(this.px, G + 8 - this.y); g.rotate(lean); g.scale(1 + sq, 1 - sq); g.translate(-this.px, -(G + 8 - this.y));
+      drawMascot(g, this.px, G + 8 - this.y, 1, pose); g.restore();
       if (this.shield || (this.safe > 0 && this.turbo <= 0)) {
         g.globalAlpha = this.shield ? 1 : Math.min(1, this.safe); g.beginPath(); g.ellipse(this.px - 4, G - 46 - this.y, 62, 66, 0, 0, TAU); g.fillStyle = '#9fdc7026'; g.fill(); g.lineWidth = 3.4; g.strokeStyle = '#5fa83a'; g.stroke(); g.globalAlpha = 1;
       }
+      g.restore(); g.save();                              // the boost timers stay put on screen
       /* what is active, and how long it lasts */
       let hy = W < 720 ? 102 : 88; const hx = W - 36; const bar = (kind, part) => {
         drawBoost(g, kind, hx, hy, .78); if (part !== null) { box(g, hx - 122, hy - 5, 96, 10, 5); g.fillStyle = '#33090633'; g.fill(); box(g, hx - 122, hy - 5, Math.max(10, 96 * part), 10, 5); g.fillStyle = C.red; g.fill(); } hy += 42;
@@ -591,7 +721,14 @@ class RunWithPradeep extends HTMLElement {
       if (this.state === 'over') pose.mood = this.won ? 'win' : 'oops';
       dot(g, cx - 4, G + 22, 62 - hop, 9, '#5a000880'); drawMascot(g, cx, G + 20 - (FR.win.length ? 0 : hop), size, pose);
     }
+    g.restore();
     for (const b of this.bits) { g.save(); g.translate(b.x, b.y); g.rotate(b.r); g.fillStyle = b.c; g.fillRect(-b.s / 2, -b.s / 3, b.s, b.s * .66); g.restore(); }
+    /* a lap banner sweeps across when a new lap starts */
+    if (this.lapAt !== undefined && this.state === 'running' && this.time - this.lapAt < 1.6 && !calm) {
+      const t = (this.time - this.lapAt) / 1.6, x = W * (1.1 - t * 1.4), P = LAPS[Math.min(this.lap, LAPS.length - 1)];
+      g.globalAlpha = Math.min(1, Math.sin(t * Math.PI) * 1.6); g.fillStyle = C.red; const by = G - 214; g.beginPath(); g.moveTo(x - 30, by); g.lineTo(x + 300, by); g.lineTo(x + 330, by + 50); g.lineTo(x, by + 50); g.closePath(); g.fill();
+      g.fillStyle = C.cream; g.font = '800 30px "Helvetica Neue",Helvetica,Arial,sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(P.name, x + 18, by + 26); g.globalAlpha = 1;
+    }
   }
   board(x, label, color, w) {
     const g = this.g, G = this.ground; w = Math.max(w, 58);
