@@ -202,3 +202,7 @@ h1.h2{font-size:inherit}
 main#top>#story{padding-top:72px}
 .solo{min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding-top:72px}
 .flow li:nth-child(4) .flowing-menu__image{background-position:50% 36%}.flow li:nth-child(5) .flowing-menu__image{background-position:50% 5%}
+
+/* certificates page */
+.lede{max-width:62ch;margin:14px 0 0}.certs small{grid-column:2/-1;font-size:15px;opacity:.8}
+@media(max-width:720px){.certs small{grid-column:1/-1}}
