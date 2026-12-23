@@ -65,7 +65,7 @@ if (fog && !calm && !navigator.connection?.saveData) {
 /* ---------- Page links ---------- */
 const list = $('goto');
 if (list && !calm) {
-  const pics = ['portrait.jpg', 'race.jpg', 'share.jpg', 'throne-s.webp', 'portrait.jpg'];
+  const pics = ['portrait.jpg', 'race.jpg', 'share.jpg', 'throne-s.webp', 'race.jpg', 'portrait.jpg'];
   const items = [...list.querySelectorAll('a')].map((a, i) => ({ link: a.getAttribute('href'), text: a.querySelector('strong').textContent, marquee: a.querySelector('span').textContent, image: pics[i] }));
   const box = list.parentNode;
   ScrollTrigger.create({ trigger: box, start: 'top 130%', once: true, onEnter: () => {
