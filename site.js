@@ -45,3 +45,22 @@ if(el.matches('.rec figure'))return el.animate([{clipPath:'inset(0 0 100% 0)',tr
 if(!calm&&'IntersectionObserver' in window){const see=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){see.unobserve(e.target);fx(e.target)}}),{threshold:.05});
 document.querySelectorAll('.num:not(#sc-time),.bar i,.rec figure,#clock').forEach(e=>see.observe(e))}
 }
+
+// Top menu as a dropdown: one "Menu" button that opens the page list.
+{
+const nav=document.querySelector('nav.menu');
+if(nav&&!nav.classList.contains('dd')){
+  const list=document.createElement('div');list.className='ddlist';list.id='ddlist';
+  [...nav.querySelectorAll('a')].forEach(a=>list.append(a));
+  const btn=document.createElement('button');btn.type='button';btn.className='ddbtn';
+  btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-controls','ddlist');
+  const cur=list.querySelector('a.on');
+  btn.innerHTML='<span>Menu</span><i aria-hidden="true"></i>';
+  nav.append(btn,list);nav.classList.add('dd');
+  const set=open=>{nav.classList.toggle('open',open);btn.setAttribute('aria-expanded',open)};
+  btn.addEventListener('click',()=>{const o=!nav.classList.contains('open');set(o);if(o)(cur||list.querySelector('a')).focus({preventScroll:true})});
+  list.addEventListener('click',e=>{if(e.target.closest('a'))set(false)});
+  document.addEventListener('click',e=>{if(!nav.contains(e.target))set(false)});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('open')){set(false);btn.focus()}});
+}
+}
