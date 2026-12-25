@@ -52,7 +52,7 @@ export function Showroom({ company: c, index }) {
     if (s) scrollToY(s.start + (s.end - s.start) * (i / (n - 1 || 1)), now)
     else track.current.scrollTo({ left: i * track.current.children[0].offsetWidth, behavior: now || reducedMotion() ? 'auto' : 'smooth' })
   }, [n])
-  useEffect(() => { const h = (e) => { const i = c.products.findIndex((p) => p.slug === e.detail.slug); if (i >= 0) go(i, e.detail.now) }; window.addEventListener('show-product', h); return () => window.removeEventListener('show-product', h) }, [c, go])
+  useEffect(() => { const h = (e) => { const i = c.products.findIndex((p) => p.slug === e.detail.slug); if (i < 0) return; if (!st.current) scrollToY(ref.current.getBoundingClientRect().top + window.scrollY, e.detail.now); go(i, e.detail.now) }; window.addEventListener('show-product', h); return () => window.removeEventListener('show-product', h) }, [c, go])
 
   const tw = (v, o) => gsap.to(stage.prod, { duration: 0.8, ease: 'power3.out', overwrite: 'auto', ...v, ...o })
   const zoom = (d) => tw({ zoom: gsap.utils.clamp(0.75, 1.9, stage.prod.zoom + d) })
