@@ -55,7 +55,7 @@ if(nav&&!nav.classList.contains('dd')){
   const btn=document.createElement('button');btn.type='button';btn.className='ddbtn';
   btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-controls','ddlist');
   const cur=list.querySelector('a.on');
-  btn.innerHTML='<span>Menu</span><i aria-hidden="true"></i>';
+  btn.setAttribute('aria-label','Menu');btn.innerHTML='<i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>';
   nav.append(btn,list);nav.classList.add('dd');
   const set=open=>{nav.classList.toggle('open',open);btn.setAttribute('aria-expanded',open)};
   btn.addEventListener('click',()=>{const o=!nav.classList.contains('open');set(o);if(o)(cur||list.querySelector('a')).focus({preventScroll:true})});

@@ -209,9 +209,10 @@ main#top>#story{padding-top:72px}
 .homecredit{padding:28px 6vw 96px;text-align:center}.homecredit .credit{border:0;margin:0;padding:0}
 /* top menu as a dropdown */
 .menu.dd{left:auto;right:max(12px,env(safe-area-inset-right));transform:none;width:auto;max-width:none;display:block;padding:0;border-radius:24px;overflow:hidden;transition:border-radius .25s}
-.menu.dd .ddbtn{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 18px 0 20px;margin:0 0 0 auto;background:none;border:0;box-shadow:none;color:inherit;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
-.menu.dd .ddbtn i{width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform .25s}
-.menu.dd.open .ddbtn i{transform:translateY(2px) rotate(-135deg)}
+.menu.dd .ddbtn{position:relative;display:block;width:48px;height:48px;min-height:48px;padding:0;margin:0 0 0 auto;background:none;border:0;box-shadow:none;color:inherit;cursor:pointer}
+.menu.dd .ddbtn i{position:absolute;left:14px;width:20px;height:2px;border-radius:2px;background:currentColor;transition:transform .25s,opacity .2s,top .25s}
+.menu.dd .ddbtn i:nth-child(1){top:17px}.menu.dd .ddbtn i:nth-child(2){top:23px}.menu.dd .ddbtn i:nth-child(3){top:29px}
+.menu.dd.open .ddbtn i:nth-child(1){top:23px;transform:rotate(45deg)}.menu.dd.open .ddbtn i:nth-child(2){opacity:0}.menu.dd.open .ddbtn i:nth-child(3){top:23px;transform:rotate(-45deg)}
 .menu.dd .ddlist{display:grid;width:0;padding:0 6px;max-height:0;opacity:0;visibility:hidden;transition:max-height .3s ease,opacity .2s,padding .3s,visibility 0s .3s}
 .menu.dd.open .ddlist{width:200px;max-height:420px;opacity:1;visibility:visible;padding:2px 6px 8px;transition:max-height .3s ease,opacity .2s,padding .3s}
 .menu.dd .ddlist a{padding:0 14px;border-radius:14px;font-size:17px}
