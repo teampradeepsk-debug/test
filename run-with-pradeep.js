@@ -92,10 +92,11 @@ input{width:22px;height:22px;margin:0;accent-color:#ffcb3d}
 kbd{font:inherit;font-weight:700}
 :focus-visible{outline:3px solid #ffcb3d;outline-offset:3px}
 .panel :focus-visible{outline-color:#330906}
-.boosts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px 26px;margin:18px 0 0;padding:18px 0 0;border-top:1px solid #fff3e040;list-style:none}
-.boosts li{display:flex;align-items:center;gap:12px;line-height:1.3}.boosts canvas{width:44px;height:44px;flex:none}.boosts b{display:block}
+.boosts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 18px;margin:14px 0 0;padding:14px 0 0;font-size:13px;border-top:1px solid #fff3e040;list-style:none}
+.boosts li{display:flex;align-items:center;gap:9px;line-height:1.25}.boosts canvas{width:30px;height:30px;flex:none}.boosts b{display:block;font-size:14px}.boosts span{opacity:.92}
+@media(max-width:560px){.boosts{gap:8px 12px;font-size:12px}.boosts li{flex-direction:column;align-items:flex-start;gap:6px}.boosts b{font-size:13px}}
 .board{margin-top:26px;padding-top:22px;border-top:1px solid #fff3e040}
-.board summary{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;font-weight:700;text-decoration:underline;text-underline-offset:4px;list-style:none}.board summary::-webkit-details-marker{display:none}.board summary::after{content:"";width:8px;height:8px;margin-left:10px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-3px);transition:transform .2s}.board[open] summary::after{transform:rotate(-135deg) translate(-2px,-1px)}.board[open] summary{margin-bottom:14px}.board summary:hover{opacity:.85}
+.board h3{margin-bottom:12px}.lb:not(.all) li.rest{display:none}.more{margin-top:10px;min-height:44px;padding:0;background:none;border:0;box-shadow:none;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:4px;cursor:pointer}.more:hover{opacity:.85;background:none}
 h3{margin:0 0 12px;font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing:-.035em}
 .lb{margin:0;padding:0;list-style:none;max-width:560px;font-variant-numeric:tabular-nums}
 .lb li{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;margin:0 -10px;padding:9px 10px;border-radius:4px;border-bottom:1px solid #fff3e026}
@@ -133,13 +134,14 @@ h3{margin:0 0 12px;font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing
     <li><canvas data-boost="shield" width="88" height="88" aria-hidden="true"></canvas><span><b>Coconut water</b>Saves you from one crash</span></li>
     <li><canvas data-boost="spikes" width="88" height="88" aria-hidden="true"></canvas><span><b>Golden spikes</b>Jump again in mid-air</span></li>
   </ul></div>
-  <div class="pad"><details class="board" id="board"><summary>See the leaderboard</summary>
+  <div class="pad"><div class="board" id="board"><h3>Leaderboard</h3>
     <form class="lbf" id="lbf" hidden><p id="lbmsg"></p>
       <label class="nm">Your name<input id="lbname" maxlength="16" autocomplete="nickname" autocapitalize="words" spellcheck="false" required></label>
       <button id="lbsave" type="submit">Add to leaderboard</button></form>
     <ol class="lb" id="lb"><li class="none">Loading the top runners.</li></ol>
+    <button class="more" id="lbmore" type="button" aria-controls="lb" aria-expanded="false" hidden>See the top ${BOARD_SIZE}</button>
     <p class="fine">Top ${BOARD_SIZE}, one run per name. Normal pace only, from ${BOARD_MIN} m.</p>
-  </details></div>
+  </div></div>
   <div class="sr" id="say" role="status" aria-live="polite"></div>
 </div></section>`;
 
@@ -388,6 +390,7 @@ class RunWithPradeep extends HTMLElement {
     this.listen(); this.fit();
     const near = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { near.disconnect(); this.loadBoard(); loadFrames(); } }, { rootMargin: '1200px' }); near.observe(this);
     E.lbf.addEventListener('submit', e => { e.preventDefault(); this.join(); });
+    E.lbmore.addEventListener('click', () => this.showAll(!E.lb.classList.contains('all')));
     try { E.lbname.value = localStorage.getItem(NAME) || ''; } catch (e) { /* no storage */ }
   }
   listen() {
@@ -446,7 +449,7 @@ class RunWithPradeep extends HTMLElement {
     const extra = ranks ? ' You made the leaderboard: add your name below.' : '';
     this.panel(this.won ? 'New personal best!' : 'So close!', t + extra, 'Run again');
     this.say((this.won ? 'New personal best! ' : 'Race over. ') + t + extra);
-    if (ranks) { this.pending = { ticket: this.ticket, meters: m }; E.lbmsg.textContent = `${m} m makes the top ${BOARD_SIZE}.`; E.lbf.hidden = false; E.lbsave.disabled = false; E.board.open = true; }
+    if (ranks) { this.pending = { ticket: this.ticket, meters: m }; E.lbmsg.textContent = `${m} m makes the top ${BOARD_SIZE}.`; E.lbf.hidden = false; E.lbsave.disabled = false; }
     E.go.focus({ preventScroll: true });
   }
   get meters() { return Math.floor(this.run / SET.perMeter); }
@@ -457,12 +460,16 @@ class RunWithPradeep extends HTMLElement {
       .catch(() => { if (!this.top) this.el.lb.innerHTML = '<li class="none">The leaderboard is resting. Your own best still counts above.</li>'; });
   }
   list(top, mine) {
-    this.top = top || []; const ol = this.el.lb; ol.textContent = '';
+    this.top = top || []; const ol = this.el.lb, more = this.el.lbmore; ol.textContent = ''; more.hidden = this.top.length <= 3;
     if (!this.top.length) { ol.innerHTML = '<li class="none">No one yet. Run 20 m or more at normal pace to be first.</li>'; return; }
     this.top.forEach((e, i) => {
       const li = document.createElement('li'), cell = (c, t) => { const s = document.createElement('span'); s.className = c; s.textContent = t; li.append(s); };
-      cell('n', i + 1); cell('who', e.name); cell('m', e.meters + ' m'); if (mine && e.name === mine) li.className = 'me'; ol.append(li);
+      cell('n', i + 1); cell('who', e.name); cell('m', e.meters + ' m'); if (mine && e.name === mine) li.className = 'me'; if (i >= 3) li.classList.add('rest'); ol.append(li);
     });
+    if (mine && this.top.findIndex(e => e.name === mine) >= 3) this.showAll(true);
+  }
+  showAll(on) {
+    const E = this.el; E.lb.classList.toggle('all', on); E.lbmore.setAttribute('aria-expanded', on); E.lbmore.textContent = on ? 'Show the top 3' : `See the top ${BOARD_SIZE}`;
   }
   join() {
     const E = this.el, p = this.pending, name = E.lbname.value.replace(/\s+/g, ' ').trim();
