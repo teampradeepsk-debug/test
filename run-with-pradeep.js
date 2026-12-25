@@ -95,6 +95,7 @@ kbd{font:inherit;font-weight:700}
 .boosts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px 26px;margin:18px 0 0;padding:18px 0 0;border-top:1px solid #fff3e040;list-style:none}
 .boosts li{display:flex;align-items:center;gap:12px;line-height:1.3}.boosts canvas{width:44px;height:44px;flex:none}.boosts b{display:block}
 .board{margin-top:26px;padding-top:22px;border-top:1px solid #fff3e040}
+.board summary{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;font-weight:700;text-decoration:underline;text-underline-offset:4px;list-style:none}.board summary::-webkit-details-marker{display:none}.board summary::after{content:"";width:8px;height:8px;margin-left:10px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-3px);transition:transform .2s}.board[open] summary::after{transform:rotate(-135deg) translate(-2px,-1px)}.board[open] summary{margin-bottom:14px}.board summary:hover{opacity:.85}
 h3{margin:0 0 12px;font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing:-.035em}
 .lb{margin:0;padding:0;list-style:none;max-width:560px;font-variant-numeric:tabular-nums}
 .lb li{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;margin:0 -10px;padding:9px 10px;border-radius:4px;border-bottom:1px solid #fff3e026}
@@ -132,13 +133,13 @@ h3{margin:0 0 12px;font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing
     <li><canvas data-boost="shield" width="88" height="88" aria-hidden="true"></canvas><span><b>Coconut water</b>Saves you from one crash</span></li>
     <li><canvas data-boost="spikes" width="88" height="88" aria-hidden="true"></canvas><span><b>Golden spikes</b>Jump again in mid-air</span></li>
   </ul></div>
-  <div class="pad"><div class="board" id="board"><h3>Leaderboard</h3>
+  <div class="pad"><details class="board" id="board"><summary>See the leaderboard</summary>
     <form class="lbf" id="lbf" hidden><p id="lbmsg"></p>
       <label class="nm">Your name<input id="lbname" maxlength="16" autocomplete="nickname" autocapitalize="words" spellcheck="false" required></label>
       <button id="lbsave" type="submit">Add to leaderboard</button></form>
     <ol class="lb" id="lb"><li class="none">Loading the top runners.</li></ol>
     <p class="fine">Top ${BOARD_SIZE}, one run per name. Normal pace only, from ${BOARD_MIN} m.</p>
-  </div></div>
+  </details></div>
   <div class="sr" id="say" role="status" aria-live="polite"></div>
 </div></section>`;
 
@@ -445,7 +446,7 @@ class RunWithPradeep extends HTMLElement {
     const extra = ranks ? ' You made the leaderboard: add your name below.' : '';
     this.panel(this.won ? 'New personal best!' : 'So close!', t + extra, 'Run again');
     this.say((this.won ? 'New personal best! ' : 'Race over. ') + t + extra);
-    if (ranks) { this.pending = { ticket: this.ticket, meters: m }; E.lbmsg.textContent = `${m} m makes the top ${BOARD_SIZE}.`; E.lbf.hidden = false; E.lbsave.disabled = false; }
+    if (ranks) { this.pending = { ticket: this.ticket, meters: m }; E.lbmsg.textContent = `${m} m makes the top ${BOARD_SIZE}.`; E.lbf.hidden = false; E.lbsave.disabled = false; E.board.open = true; }
     E.go.focus({ preventScroll: true });
   }
   get meters() { return Math.floor(this.run / SET.perMeter); }
