@@ -218,3 +218,6 @@ main#top>#story{padding-top:72px}
 .menu.dd .ddlist a{padding:0 14px;border-radius:14px;font-size:17px}
 .menu.dd .ddbtn:focus-visible,.menu.dd .ddlist a:focus-visible{outline:2px solid #ffcb3d;outline-offset:-2px}
 @media(prefers-reduced-motion:reduce){.menu.dd,.menu.dd *{transition:none!important}}
+/* dropdown without the glass: flat red that matches the page */
+.menu.dd{background:#a5000f;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.menu.dd .ddlist a:hover{background:#ffffff1f}
