@@ -57,7 +57,7 @@ if(nav&&!nav.classList.contains('dd')){
   const cur=list.querySelector('a.on');
   btn.setAttribute('aria-label','Menu');btn.innerHTML='<i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>';
   nav.append(btn,list);nav.classList.add('dd');
-  const set=open=>{nav.classList.toggle('open',open);btn.setAttribute('aria-expanded',open)};
+  const set=open=>{if(nav.classList.contains('open')===open)return;nav.classList.toggle('open',open);btn.setAttribute('aria-expanded',open);document.documentElement.classList.toggle('menu-open',open);const l=window.lenis;if(l)open?l.stop():l.start()};
   btn.addEventListener('click',()=>{const o=!nav.classList.contains('open');set(o);if(o)(cur||list.querySelector('a')).focus({preventScroll:true})});
   list.addEventListener('click',e=>{if(e.target.closest('a'))set(false)});
   document.addEventListener('click',e=>{if(!nav.contains(e.target))set(false)});
