@@ -13,28 +13,7 @@ export default {
   legalName: 'Promech Machine Tools Pvt. Ltd.',
   tagline: 'Propelling the growth',
   specialism: 'Industrial Lubrication & CNC Support',
-  logoUrl: null, // Upload in the dashboard to replace the drawn mark
   accent: '#ED1C24',
-  assembly: 'spindle',
-  modelUrl: null, // A .glb here replaces the procedural spindle in the hero and showroom
-
-  hero: {
-    lines: ['Engineered', 'for precision.'],
-    text: 'Industrial lubrication and CNC support for modern manufacturing.',
-    primary: 'Explore Solutions',
-    secondary: 'Request a Quote',
-  },
-
-  story: {
-    scenes: [
-      { title: ['Precision in', 'every component.'], text: 'A machine tool spindle: one shaft, held true by its bearings and kept alive by its lubricant.' },
-      { title: ['Taken apart,', 'in order.'], text: 'Each component leaves along the axis it was assembled on.' },
-      { title: ['Inside the', 'housing.'], text: 'The rotor turns the shaft, the shaft turns the tool. The bearings carry everything in between.' },
-      { title: ['Lubricant, where', 'it is needed.'], text: 'Measured oil reaches each bearing through its own channel. The right product here decides how long the spindle lasts.' },
-      { title: ['Keeping industry', 'in motion.'], text: 'Tell us the machine, and we will recommend what keeps it running.', cta: 'Request a Quote' },
-    ],
-    note: 'Illustrative model. Not an engineering simulation.',
-  },
 
   about: {
     statement: 'Lubricants are sold as commodities. Machines do not run on commodities. They run on the right product for the application.',
