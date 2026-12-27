@@ -154,6 +154,23 @@ if (hero && !calm) {
   gsap.fromTo(throne, { scale: 1 }, { scale: 1.16, ease: 'none', scrollTrigger: { ...st } });
 }
 
+/* ---------- Panels glide up as they arrive; their rows follow one by one ---------- */
+if (!calm) {
+  const panels = gsap.utils.toArray('.band > .in, run-with-pradeep, .flow');
+  panels.forEach(el => {
+    if (el.getBoundingClientRect().top < innerHeight * 0.9) return;
+    gsap.from(el, { y: 70, opacity: 0, duration: 1.2, ease: 'expo.out', clearProps: 'transform,opacity',
+      scrollTrigger: { trigger: el, start: 'top 92%', once: true } });
+  });
+  const rows = gsap.utils.toArray('.news > a, .pbs > div, .co > div, .foot a, .askhead ~ * .item');
+  const later = rows.filter(r => r.getBoundingClientRect().top > innerHeight * 0.9);
+  gsap.set(later, { y: 28, opacity: 0 });
+  ScrollTrigger.batch(later, {
+    start: 'top 94%', once: true,
+    onEnter: b => gsap.to(b, { y: 0, opacity: 1, duration: 0.9, ease: 'expo.out', stagger: 0.06, clearProps: 'transform,opacity' })
+  });
+}
+
 /* ---------- Headings rise from behind their own line ---------- */
 if (!calm) document.fonts.ready.then(() => {
   document.querySelectorAll('.page h1,.band h2').forEach(h => {
