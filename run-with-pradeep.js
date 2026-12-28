@@ -67,24 +67,26 @@ const HTML = `
 :host{display:block;color:#fff3e0;background:linear-gradient(120deg,#8f000c,#cc0013 55%);font:17px/1.5 "Helvetica Neue",Helvetica,Arimo,Arial,sans-serif;color-scheme:light}
 :host([hidden]){display:none}
 *{box-sizing:border-box}
-.wrap{max-width:1200px;margin:auto;padding:clamp(40px,6vw,80px) 0}
-.pad{padding:0 max(5vw,18px)}
-h2{margin:0;font-size:clamp(34px,4.8vw,54px);font-weight:700;line-height:1.02;letter-spacing:-.045em}
+.wrap{margin:auto;padding:clamp(18px,2.6vw,26px) 0 clamp(14px,2vw,20px)}
+.pad{padding:0 clamp(18px,3vw,28px)}
+h2{margin:0;font-size:clamp(25px,3vw,32px);font-weight:700;line-height:1.02;letter-spacing:-.045em}
 p{margin:0}
-.intro{margin:12px 0 22px;max-width:60ch}
+.intro{margin:5px 0 14px;font-size:16px;line-height:1.4}
 .stage{position:relative;overflow:hidden;border-radius:6px;background:#fff3e0;color:#330906;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:pan-y}
 .stage.live{touch-action:none;cursor:pointer}
 canvas{display:block;width:100%}
 .hud{position:absolute;top:12px;right:16px;display:flex;gap:20px;text-align:right;font-size:14px;line-height:1.15;pointer-events:none}
 .hud b{display:block;font-size:clamp(20px,2.6vw,28px);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .toast{position:absolute;top:14px;left:16px;padding:7px 13px;border-radius:4px;background:#cc0013;color:#fff3e0;font-weight:700;pointer-events:none;max-width:48%}
-.panel{position:absolute;inset:0 46% 0 0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:12px;padding:56px 0 20px clamp(16px,4vw,44px)}
-.panel strong{font-size:clamp(24px,3.6vw,42px);line-height:1.04;letter-spacing:-.04em}
+.panel{position:absolute;inset:0 46% 0 0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:10px;padding:40px 0 16px clamp(16px,3vw,32px)}
+.panel strong{font-size:clamp(22px,3vw,32px);line-height:1.04;letter-spacing:-.04em}
 [hidden]{display:none!important}
 button{min-height:48px;padding:8px 22px;border:0;border-radius:4px;background:#cc0013;color:#fff;font:700 17px/1.2 "Helvetica Neue",Helvetica,Arimo,Arial,sans-serif;cursor:pointer}
 button:hover{background:#a8000f}
-.under{display:flex;flex-wrap:wrap;gap:12px 26px;align-items:center;margin-top:16px}
-.under p{flex:1 1 320px}
+.under{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;margin-top:10px;font-size:16px}
+.under button{min-height:44px;padding:6px 18px;font-size:16px}
+summary{display:flex;align-items:center;gap:9px;min-height:44px;font-size:16px;font-weight:700;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary::before{content:'+';font-size:22px;line-height:1}details[open] summary::before{content:'\u2212'}
+.how{margin-top:4px;border-top:1px solid #fff3e040}.how p{font-size:15px}.how .fine{margin:12px 0 10px}
 .under button{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
 .under button:hover{background:#ffffff22}.under button:disabled{opacity:.55;cursor:default}
 label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
@@ -92,15 +94,15 @@ input{width:22px;height:22px;margin:0;accent-color:#ffcb3d}
 kbd{font:inherit;font-weight:700}
 :focus-visible{outline:3px solid #ffcb3d;outline-offset:3px}
 .panel :focus-visible{outline-color:#330906}
-.boosts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 18px;margin:14px 0 0;padding:14px 0 0;font-size:13px;border-top:1px solid #fff3e040;list-style:none}
+.boosts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 18px;margin:12px 0 0;padding:0;font-size:13px;list-style:none}
 .boosts li{display:flex;align-items:center;gap:9px;line-height:1.25}.boosts canvas{width:30px;height:30px;flex:none}.boosts b{display:block;font-size:14px}.boosts span{opacity:.92}
 @media(max-width:560px){.boosts{gap:8px 12px;font-size:12px}.boosts li{flex-direction:column;align-items:flex-start;gap:6px}.boosts b{font-size:13px}}
-.board{margin-top:26px;padding-top:22px;border-top:1px solid #fff3e040}
-.board h3{margin-bottom:12px}.lb:not(.all) li.rest{display:none}.more{margin-top:10px;min-height:44px;padding:0;background:none;border:0;box-shadow:none;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:4px;cursor:pointer}.more:hover{opacity:.85;background:none}
-h3{margin:0 0 12px;font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing:-.035em}
-.lb{margin:0;padding:0;list-style:none;max-width:560px;font-variant-numeric:tabular-nums}
-.lb li{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;margin:0 -10px;padding:9px 10px;border-radius:4px;border-bottom:1px solid #fff3e026}
-.lb li:first-child{font-size:1.12em;font-weight:700}.lb li:first-child .n{color:#ffcb3d}
+.board{margin-top:8px;padding-top:12px;border-top:1px solid #fff3e040}
+.board h3{margin-bottom:4px}.lb:not(.all) li.rest{display:none}.more{margin-top:2px;font-size:16px!important;min-height:44px;padding:0;background:none;border:0;box-shadow:none;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:4px;cursor:pointer}.more:hover{opacity:.85;background:none}
+h3{margin:0 0 12px;font-size:20px;line-height:1.1;letter-spacing:-.035em}
+.lb{margin:0;padding:0;list-style:none;font-size:16px;font-variant-numeric:tabular-nums}
+.lb li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;margin:0 -10px;padding:5px 10px;border-radius:4px;border-bottom:1px solid #fff3e026}
+.lb li:first-child{font-weight:700}.lb li:first-child .n{color:#ffcb3d}
 .lb .n{font-weight:700}.lb .who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lb li.me{background:#fff3e01f}
 .lb li.none{display:block;opacity:.85}
@@ -113,11 +115,11 @@ h3{margin:0 0 12px;font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing
 .lbf :focus-visible{outline-color:#330906}
 .stage.night .hud,.stage.night .panel{color:#fff3e0;text-shadow:0 1px 3px #1d1238}.stage.night .panel :focus-visible{outline-color:#ffcb3d}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-@media(max-width:600px){.stage{border-radius:0}.edge{padding:0}.hud{top:8px;right:12px;gap:14px;font-size:13px}.toast{top:8px;left:10px;padding:5px 10px;font-size:14px}.panel{gap:8px;padding:48px 0 12px 18px;font-size:15px;line-height:1.35;inset:0 42% 0 0}.panel button{padding:8px 16px}}
+@media(max-width:600px){.stage{border-radius:0}.edge{padding:0}.hud{top:8px;right:12px;gap:14px;font-size:13px}.toast{top:8px;left:10px;padding:5px 10px;font-size:14px}.panel{gap:8px;padding:34px 0 10px 18px;font-size:15px;line-height:1.35;inset:0 42% 0 0}.panel button{padding:8px 16px}}
 </style>
 <section aria-labelledby="title"><div class="wrap">
   <div class="pad"><h2 id="title">Run with Pradeep</h2>
-  <p class="intro">Clear the hurdles and grab the boosters. Every 150 m is a new lap: faster, tighter, with new obstacles. Can you last 800 meters, Pradeep's race?</p></div>
+  <p class="intro">Tap or press <kbd>Space</kbd> to jump. Can you last 800 meters, Pradeep's race?</p></div>
   <div class="pad edge"><div class="stage" id="stage" tabindex="0" role="group" aria-label="Cheetah running game. Press Space or the up arrow to jump.">
     <canvas id="cv" aria-hidden="true"></canvas>
     <div class="hud" aria-hidden="true"><span>Distance<b id="dist">0 m</b></span><span>Best<b id="best">0 m</b></span></div>
@@ -125,23 +127,25 @@ h3{margin:0 0 12px;font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing
     <div class="panel" id="panel"><strong id="head">On your marks</strong><p id="text">Jump to stay in the race.</p><button id="go" type="button">Start running</button></div>
   </div></div>
   <div class="pad"><div class="under">
-    <p>Press <kbd>Space</kbd> or <kbd>↑</kbd> to jump, or tap on a phone. Hold for a longer jump. <kbd>P</kbd> pauses.</p>
     <label><input type="checkbox" id="easy">Relaxed pace</label>
     <button id="pause" type="button" disabled>Pause</button>
   </div></div>
-  <div class="pad"><ul class="boosts" aria-label="Boosters">
-    <li><canvas data-boost="turbo" width="88" height="88" aria-hidden="true"></canvas><span><b>Minnal mode</b>Sprint through everything</span></li>
-    <li><canvas data-boost="shield" width="88" height="88" aria-hidden="true"></canvas><span><b>Coconut water</b>Saves you from one crash</span></li>
-    <li><canvas data-boost="spikes" width="88" height="88" aria-hidden="true"></canvas><span><b>Golden spikes</b>Jump again in mid-air</span></li>
-  </ul></div>
   <div class="pad"><div class="board" id="board"><h3>Leaderboard</h3>
     <form class="lbf" id="lbf" hidden><p id="lbmsg"></p>
       <label class="nm">Your name<input id="lbname" maxlength="16" autocomplete="nickname" autocapitalize="words" spellcheck="false" required></label>
       <button id="lbsave" type="submit">Add to leaderboard</button></form>
     <ol class="lb" id="lb"><li class="none">Loading the top runners.</li></ol>
     <button class="more" id="lbmore" type="button" aria-controls="lb" aria-expanded="false" hidden>See the top ${BOARD_SIZE}</button>
-    <p class="fine">Top ${BOARD_SIZE}, one run per name. Normal pace only, from ${BOARD_MIN} m.</p>
   </div></div>
+  <div class="pad"><details class="how"><summary>How to play</summary>
+    <p>Press <kbd>Space</kbd> or <kbd>↑</kbd> to jump, or tap on a phone. Hold for a longer jump. <kbd>P</kbd> pauses. Every 150 m is a new lap: faster, tighter, with new obstacles.</p>
+    <ul class="boosts" aria-label="Boosters">
+    <li><canvas data-boost="turbo" width="88" height="88" aria-hidden="true"></canvas><span><b>Minnal mode</b>Sprint through everything</span></li>
+    <li><canvas data-boost="shield" width="88" height="88" aria-hidden="true"></canvas><span><b>Coconut water</b>Saves you from one crash</span></li>
+    <li><canvas data-boost="spikes" width="88" height="88" aria-hidden="true"></canvas><span><b>Golden spikes</b>Jump again in mid-air</span></li>
+  </ul>
+    <p class="fine">Leaderboard: top ${BOARD_SIZE}, one run per name. Normal pace only, from ${BOARD_MIN} m.</p>
+  </details></div>
   <div class="sr" id="say" role="status" aria-live="polite"></div>
 </div></section>`;
 
@@ -500,7 +504,7 @@ class RunWithPradeep extends HTMLElement {
   /* sizing: the world keeps its own units, so phones and desktops play alike */
   fit() {
     const css = this.el.stage.clientWidth; if (!css) return;
-    this.W = Math.min(1000, Math.max(560, css)); this.H = this.W < 720 ? 410 : 350; this.ground = this.H - 62; this.px = Math.max(92, this.W * .15);
+    this.W = Math.min(1000, Math.max(560, css * 1.35)); this.H = 350; this.ground = this.H - 62; this.px = Math.max(92, this.W * .15);
     const k = css / this.W, d = Math.min(2, window.devicePixelRatio || 1), cv = this.el.cv;
     cv.width = Math.round(css * d); cv.height = Math.round(this.H * k * d); cv.style.height = this.H * k + 'px'; this.k = k * d; this.draw();
   }
@@ -725,7 +729,7 @@ class RunWithPradeep extends HTMLElement {
       };
       if (this.turbo > 0) bar('turbo', this.turbo / SET.turboTime); if (this.spikes > 0) bar('spikes', this.spikes / SET.spikesTime); if (this.shield) bar('shield', null);
     } else {
-      const size = W < 720 ? 2.05 : 1.95, hop = this.won && !calm ? Math.abs(Math.sin(this.time * 5)) * 16 : 0, cx = W < 720 ? W * .8 : W * .7;
+      const size = W < 720 ? 1.55 : 1.75, hop = this.won && !calm ? Math.abs(Math.sin(this.time * 5)) * 16 : 0, cx = W < 720 ? W * .8 : W * .7;
       if (this.state === 'over') pose.mood = this.won ? 'win' : 'oops';
       dot(g, cx - 4, G + 22, 62 - hop, 9, '#5a000880'); drawMascot(g, cx, G + 20 - (FR.win.length ? 0 : hop), size, pose);
     }
