@@ -87,8 +87,9 @@ function size() {
 /* ---------- Where the record cards come to rest ---------- */
 let spots = [];
 function place() {
+  const ch = Math.max(84, ...[...document.querySelectorAll('#b2 .card')].map(c => c.offsetHeight)) + 9, lo = (H / 2 - ch / 2 - 14) / H, hi = -(H / 2 - ch / 2 - 68) / H, g = ch / H;
   spots = tall
-    ? [[-.24, -.31], [.24, -.31], [-.24, -.195], [.24, -.195], [-.24, .215], [.24, .215], [-.24, .335], [.24, .335]]
+    ? [[-.24, hi], [.24, hi], [-.24, hi + g], [.24, hi + g], [-.24, lo - g], [.24, lo - g], [-.24, lo], [.24, lo]]
     : [[-.37, -.06], [-.28, -.28], [-.095, -.31], [.095, -.31], [.28, -.28], [.37, -.06], [-.2, .33], [.2, .33]];
 }
 const put = (el, x, y, s, rot, op) => { el.style.opacity = op; el.style.transform = `translate(-50%,-50%) translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) rotate(${rot.toFixed(2)}deg) scale(${s.toFixed(4)})`; };
@@ -98,13 +99,14 @@ const beats = [0, 1, 2, 3].map(i => { const el = $('b' + i); return { el, word: 
 const PASS = [[.57, .78, .1], [.93, .72, .4], [.42, .74, .75], [.08, .8, 1.05], [.6, .7, 1.4], [.9, .82, 1.7], [.35, .72, 2.0], [.13, .66, .7]];
 const clockText = v => { const m = Math.floor(v / 60), s = v - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(2); };
 
+let quit = 0, away = false;   // leaving the film early: 0 to 1 as the current scene flies past
 function film(t) {
   beats.forEach((b, i) => {
     const [a, z] = B[i], on = t >= a - .02 && t < z + .05; b.el.style.visibility = on ? 'visible' : 'hidden'; if (!on) return;
     const u = t - a, d = z - a, m = Math.min(W, H);
     /* the word rushes in, drifts toward us, then passes the camera */
-    const come = i ? out(seg(u, .12, .85)) : 1, go = inn(seg(u, d - .42, d)), s = lerp(.06, .9, come) * (1 + .13 * u / d) * (1 + go * 5);
-    const op = (i ? seg(u, .1, .32) : 1) * (1 - seg(u, d - .22, d)), lean = [0, -5, 2.5, -3][i] * (1 - .5 * u / d) * come;
+    const come = i ? out(seg(u, .12, .85)) : 1, go = Math.max(inn(seg(u, d - .42, d)), inn(quit)), s = lerp(.06, .9, come) * (1 + .13 * u / d) * (1 + go * 5);
+    const op = (i ? seg(u, .1, .32) : 1) * (1 - seg(u, d - .22, d)) * (1 - seg(quit, .45, 1)), lean = [0, -5, 2.5, -3][i] * (1 - .5 * u / d) * come;
     const fit = Math.min(1, W * .8 / b.word.offsetWidth);
     put(b.word, 0, 0, s * fit, lean, op);
     if (b.num) put(b.num, 0, b.word.offsetHeight * fit * s * .74, Math.min(s, 1.4) * Math.min(1, W * .82 / b.num.offsetWidth), lean, op * seg(u, .3, .6));
@@ -113,16 +115,17 @@ function film(t) {
       b.fly.forEach((el, k) => {
         const [an, rad, at] = PASS[k % PASS.length], v = (u - at) / 1.25; if (v <= 0 || v >= 1) { el.style.opacity = 0; return; }
         const zed = lerp(3.4, .42, 1 - Math.pow(1 - v, 1.35)), x = Math.cos(an * 6.283), y = Math.sin(an * 6.283);
-        put(el, x * rad * m * (tall ? .52 : .85) / zed, y * rad * m * (tall ? 1.05 : .62) * (y > 0 ? 1.4 : 1) / zed, 1.05 / zed, (x > 0 ? 7 : -7) * (1 - v), seg(v, 0, .18) * (1 - seg(v, .86, 1)));
+        const z2 = zed / (1 + go * 3);
+        put(el, x * rad * m * (tall ? .52 : .85) / z2, y * rad * m * (tall ? 1.05 : .62) * (y > 0 ? 1.4 : 1) / z2, 1.05 / z2, (x > 0 ? 7 : -7) * (1 - v), seg(v, 0, .18) * (1 - seg(v, .86, 1)) * (1 - seg(quit, .45, 1)));
         el.style.zIndex = Math.round(60 / zed);
       });
     }
     if (i === 2) {
       $('n2').textContent = Math.min(3, Math.floor(seg(u, .55, 1.75) * 3 + .001));
       b.fly.forEach((el, k) => {
-        const g = out(seg(u, .25 + k * .1, 1.05 + k * .1)), [x, y] = spots[k], tw = (1 - g) * 2.4, c = Math.cos(tw), n = Math.sin(tw), away = 1 + go * 2.6 + .05 * u;
-        const X = x * W * g * away, Y = y * H * g * away;
-        put(el, X * c - Y * n, X * n + Y * c, lerp(.08, 1, g) * (1 + go * 1.6), (x > 0 ? 3 : -3) + (1 - g) * 50, seg(g, 0, .3) * (1 - seg(u, d - .24, d)));
+        const g = out(seg(u, .25 + k * .1, 1.05 + k * .1)), [x, y] = spots[k], tw = (1 - g) * 2.4, c = Math.cos(tw), n = Math.sin(tw), far = 1 + go * 2.6 + (tall ? .012 : .05) * u;
+        const X = x * W * g * far, Y = y * H * g * far;
+        put(el, X * c - Y * n, X * n + Y * c, lerp(.08, 1, g) * (1 + go * 1.6), (x > 0 ? 3 : -3) + (1 - g) * 50, seg(g, 0, .3) * (1 - seg(u, d - .24, d)) * (1 - seg(quit, .45, 1)));
       });
     }
     if (i === 3) $('n3').textContent = Math.round(10 * io(seg(u, .5, 1.5)));
@@ -140,15 +143,21 @@ function film(t) {
 let travel = 0, clock = 0;
 const jumps = [1.9, 5.1, 8.5, LAND];
 const warpAt = t => jumps.reduce((m, j) => Math.max(m, t < j ? inn(seg(t, j - .5, j)) : 1 - io(seg(t, j, j + .6))), 0);
+let now = null, past = null, melt = 1;
+const meltFrom = () => { past = now; melt = past ? 0 : 1; };
+function scene(t) {
+  if (away) return { ...rideLanes(), open: 0, gate: 0, ring: 2.8, warp: clamp(Math.max(rush, .55 * Math.sin(Math.PI * quit))) };
+  if (q > .001 && done) return { ...rideLanes() };
+  let k = 0; while (k < 4 && t >= (k < 3 ? B[k + 1][0] : LAND)) k++;
+  const dip = inn(seg(t, .9, 1.9)), land = out(seg(t, LAND, LAND + 1.4)), rest = tall ? .37 : .47;
+  return { pal: WORLD[k], warp: warpAt(t), gate: 0, open: t < 1.9 ? 1 - io(seg(t, 1.45, 1.9)) : seg(t, LAND + .02, LAND + .5),
+    ring: t < LAND ? lerp(.3, 2.6, dip) + .03 * t : lerp(2.4, rest, land), spin: t < LAND ? -.35 + t * .085 + dip * .4 : lerp(.55, tall ? .1 : -.16, land) };
+}
 function lanes(t) {
   if (!U) { const c = rideLanes().pal, h = v => `rgb(${v.map(x => Math.round(x * 170))})`; cv.style.background = q > .6 ? `radial-gradient(${h(c[3])} 12%,${h(c[2])} 48%,${h(c[0])} 110%)` : ''; return; }
-  let k = 0; while (k < 4 && t >= (k < 3 ? B[k + 1][0] : LAND)) k++;
-  let pal = WORLD[k], w = warpAt(t), gate = 0;
-  const dip = inn(seg(t, .9, 1.9)), land = out(seg(t, LAND, LAND + 1.4));
-  let open = t < 1.9 ? 1 - io(seg(t, 1.45, 1.9)) : seg(t, LAND + .02, LAND + .5);
-  const rest = tall ? .37 : .47, ring0 = t < LAND ? lerp(.3, 2.6, dip) + .03 * t : lerp(2.4, rest, land);
-  let ring = ring0, turn = t < LAND ? -.35 + t * .085 + dip * .4 : lerp(.55, tall ? .1 : -.16, land);
-  if (q > .001 && t >= END) { const v = rideLanes(); pal = v.pal; w = v.warp; gate = v.gate; open = v.open; ring = v.ring; turn = v.spin; }
+  now = scene(t);
+  if (past && melt < 1) { const e = io(melt), n = now; now = { pal: mixW(past.pal, n.pal, e) }; for (const f of ['warp', 'gate', 'open', 'ring', 'spin']) now[f] = lerp(past[f], n[f], e); }
+  const { pal, warp: w, gate, open, ring, spin: turn } = now;
   gl.uniform2f(U.R, cv.width, cv.height); gl.uniform1f(U.go, travel); gl.uniform1f(U.open, open); gl.uniform1f(U.ring, ring);
   gl.uniform1f(U.spin, turn); gl.uniform1f(U.warp, w); gl.uniform1f(U.clock, clock % 1000); gl.uniform1f(U.tall, tall ? 1 : 0); gl.uniform1f(U.gate, gate);
   gl.uniform3fv(U.A, pal[0]); gl.uniform3fv(U.Bc, pal[1]); gl.uniform3fv(U.C, pal[2]); gl.uniform3fv(U.D, pal[3]);
@@ -161,13 +170,13 @@ const TINT = [RED, GOLD, DUSK, EMBER, ROSE, PLUM, RED], FIRST = 1.15, STEP = .85
 const SPOT = { tall: [[-.25, -.31], [.24, -.235], [-.23, .27], [.25, .345]], wide: [[-.34, -.24], [.34, -.2], [-.33, .26], [.34, .27]] };
 let q = 0, rush = 0, dive = 0, diving = -1;
 const want = () => scrollY / H;
-const mixW = (a, b, k) => a.map((c, i) => c.map((v, n) => lerp(v, b[i][n], k)));
+function mixW(a, b, k) { return a.map((c, i) => c.map((v, n) => lerp(v, b[i][n], k))); }
 /* the opening screen is pinned: scrolling flies you through it, name first, then the photo */
 function part() {
-  const on = q < .74; $('hero').style.visibility = on ? 'visible' : 'hidden'; $('skip').style.visibility = q < .2 ? 'visible' : 'hidden'; if (!on) return;
-  const h = document.querySelector('h1'), th = $('throne'), n = Math.pow(seg(q, 0, .56), 1.7), p = Math.pow(seg(q, .02, .72), 1.8), s = seg(q, 0, .24);
-  h.style.scale = 1 + n * 3.4; h.style.translate = `${(-n * W * (tall ? .5 : .3)).toFixed(1)}px ${(-n * H * (tall ? .74 : .34)).toFixed(1)}px`; h.style.opacity = 1 - seg(q, .26, .46);
-  th.style.transform = `translate3d(${(p * W * (tall ? 1.35 : .34)).toFixed(1)}px,${(p * H * (tall ? .3 : .5)).toFixed(1)}px,0) scale(${(1 + p * (tall ? 1.3 : 2.1)).toFixed(4)})`; th.style.opacity = 1 - seg(q, .46, .71);
+  const on = hq < .74; $('hero').style.visibility = on ? 'visible' : 'hidden'; $('skip').style.visibility = hq < .2 ? 'visible' : 'hidden'; if (!on) return;
+  const h = document.querySelector('h1'), th = $('throne'), n = Math.pow(seg(hq, 0, .56), 1.7), p = Math.pow(seg(hq, .02, .72), 1.8), s = seg(hq, 0, .24);
+  h.style.scale = 1 + n * 3.4; h.style.translate = `${(-n * W * (tall ? .5 : .3)).toFixed(1)}px ${(-n * H * (tall ? .74 : .34)).toFixed(1)}px`; h.style.opacity = 1 - seg(hq, .26, .46);
+  th.style.transform = `translate3d(${(p * W * (tall ? 1.35 : .34)).toFixed(1)}px,${(p * H * (tall ? .3 : .5)).toFixed(1)}px,0) scale(${(1 + p * (tall ? 1.3 : 2.1)).toFixed(4)})`; th.style.opacity = 1 - seg(hq, .46, .71);
   $('say').style.transform = `translate3d(0,${(s * s * H * .16).toFixed(1)}px,0)`; $('say').style.opacity = 1 - s; $('say').style.visibility = s < 1 ? '' : 'hidden'; $('hero').style.setProperty('--shade', 1 - s);
 }
 function ride() {
@@ -207,7 +216,7 @@ function tint() {
 let touch = false, glide = 0, idle = 0, from = 0;
 const halt = () => { glide++; clearTimeout(idle); };
 function settle() {
-  if (calm || touch || diving >= 0 || !done) return;
+  if (calm || touch || diving >= 0 || !(done || away)) return;
   const now = want(), dir = Math.sign(now - from) || 1, marks = [0, ...STOPS.map((_, i) => FIRST + i * STEP)]; if (now >= LASTQ - .02 || now < .01) { from = now; return; }
   const i = marks.findIndex((m, k) => now >= m && now < marks[k + 1]), a = marks[i], b = marks[i + 1], k = (now - a) / (b - a);
   const to = (dir > 0 ? (k > .22 ? b : a) : (k < .78 ? a : b)); from = to; if (Math.abs(to - now) < .012) return;
@@ -223,17 +232,25 @@ for (const e of ['wheel', 'keydown', 'mousedown']) addEventListener(e, halt, { p
 /* ---------- Clock ---------- */
 const still = new URLSearchParams(location.search).get('t');   // ?t=6 freezes the film at 6 seconds
 let T = 0, last = 0, raf = 0, seen = true, done = false, slow = 0;
+let hq = 0;   // how far the opening screen has flown past; eases in if you were already scrolling
+function leave() { meltFrom(); away = true; quit = 0; }
 function finish() { if (done) return; done = true; $('skip').textContent = 'Replay'; if (cat) { cat.destroy(); cat = null; } }
-function draw() { if (!done || T < END) film(T); lanes(T); }
+function draw() { if (!done && !away) film(T); lanes(T); }
 function tick(now) {
   raf = 0; const real = last ? (now - last) / 1000 : 0, dt = Math.min(.05, real); last = now;
-  if (T < END) { T = Math.min(END, T + dt); if (T >= END) { film(END); finish(); } }
+  melt = Math.min(1, melt + dt / .8);
+  if (away) {
+    quit = Math.min(1, quit + dt / .55); film(T);
+    if (quit >= 1 && q > .74) { away = false; quit = 0; T = END; film(END); finish(); hq = q; part(); }             // past the opening screen
+    else if (quit >= 1 && q < .04 && want() < .04) { meltFrom(); away = false; quit = 0; T = LAND; }   // still at the top: land normally
+  } else if (T < END) { T = Math.min(END, T + dt * (T >= LAND && q > .03 ? 4 : 1)); if (T >= END) { film(END); finish(); idle = setTimeout(settle, 200); } }
   clock += dt;
   const aim = want(), was = q; q += (aim - q) * (1 - Math.exp(-dt * 13)); if (Math.abs(aim - q) < .0004) q = aim;
-  if (q > .25 && T < END) { T = END; film(END); finish(); }
+  if (q > .03 && T < LAND && !away) leave();
+  hq = done ? hq + (q - hq) * (1 - Math.exp(-dt * 11)) : 0; if (Math.abs(q - hq) < .002 || q > 1.2) hq = done ? q : 0;
   const sp = Math.abs(q - was) / Math.max(dt, .004); rush += (clamp((sp - 1.2) / 5, 0, .55) - rush) * Math.min(1, dt * 7);
   if (diving >= 0) dive = Math.min(1, dive + dt / .62);
-  travel += dt * (1.1 + 9 * warpAt(T) * (q < .3 ? 1 : 0) + dive * 12) + (q - was) * 5; if (done) part(); if (q !== was || q > .3) ride();
+  travel += dt * (1.1 + 9 * (away ? .5 * Math.sin(Math.PI * quit) : warpAt(T) * (q < .3 ? 1 : 0)) + dive * 12) + (q - was) * 5; if (done) part(); if (q !== was || q > .3) ride();
   tint(); draw();
   $('down').classList.toggle('on', done && q < .08);
   /* lower the picture size if this phone can't keep up */
@@ -244,7 +261,9 @@ const wake = () => { if (!raf && seen && !document.hidden && !calm && still === 
 let cat = null;
 const addCat = () => { if (!cat && window.Ottam && Ottam.mount && !calm) try { cat = Ottam.mount($('cat').appendChild(Object.assign(document.createElement('div'), { style: 'width:100%;height:100%' })), 'sprinting'); } catch (e) { cat = null; } };
 
-$('skip').onclick = () => { if (done) { done = false; T = 0; addCat(); $('skip').textContent = 'Skip'; } else { T = LAND + .3; } wake(); };
+$('skip').onclick = () => { if (!done) { if (T < LAND && !away) leave(); wake(); return; }
+  $('hero').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }).finished.then(a => { meltFrom(); done = false; T = 0; film(0); a.cancel(); addCat(); $('skip').textContent = 'Skip';
+    beats[0].el.animate([{ opacity: 0 }, { opacity: 1 }], 350); wake(); }); };
 $('menu').onclick = () => { const on = $('nav').classList.toggle('open'); $('menu').setAttribute('aria-expanded', on); $('menu').textContent = on ? 'Close' : 'Menu'; };
 const shut = () => { if ($('nav').classList.contains('open')) $('menu').click(); };
 $('pages').addEventListener('click', shut); addEventListener('keydown', e => { if (e.key === 'Escape') shut(); });
