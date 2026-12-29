@@ -1,0 +1,51 @@
+/* Four button effects: liquid fill, stepper, send, share. Loaded after site.css or neon.css. */
+
+/* Liquid fill: outlined buttons fill with gold on hover, or while pressed on a phone */
+.btn.alt{position:relative;overflow:hidden;isolation:isolate;transition:color .3s .12s,box-shadow .4s,transform .45s cubic-bezier(.16,1,.3,1)}
+.btn.alt::before{content:'';position:absolute;z-index:-1;left:-35%;top:100%;width:170%;aspect-ratio:1;border-radius:43%;background:linear-gradient(#ffe08a,#ffcb3d 22%,#ffb02e);translate:0 7%;transition:translate .8s cubic-bezier(.3,.7,.2,1);animation:fx-wave 7s linear infinite paused;pointer-events:none}
+@keyframes fx-wave{to{rotate:360deg}}
+@media(hover:hover){.btn.alt:hover{color:#330906;filter:none;box-shadow:inset 0 0 0 1.5px #ffcb3d}.btn.alt:hover::before{translate:0 calc(-25% - 52px);animation-play-state:running}}
+.btn.alt:active{color:#330906}.btn.alt:active::before{translate:0 calc(-25% - 52px);transition-duration:.4s;animation-play-state:running}
+
+/* Stepper: one pill that turns red once something is added */
+.step{padding:3px;border-radius:99px;background:#fff;box-shadow:inset 0 0 0 1.5px #d9b59c;color:#330906;transition:background .35s,color .35s,box-shadow .35s}
+.step button{width:44px;height:44px;border:0;background:transparent;color:#a0000f;font-weight:600;font-size:24px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.step button:last-child{background:#a0000f;color:#fff3e0}
+.step button:not(:disabled):active{transform:scale(.86)}
+@media(hover:hover){.step button:first-child:not(:disabled):hover{background:#a0000f14}}
+.step .q{position:relative;display:block;width:34px;height:44px;overflow:hidden}
+.step .q>*{position:absolute;inset:0;width:auto;line-height:44px;text-align:center;font-weight:700;font-size:19px;font-variant-numeric:tabular-nums}
+.step.has{background:linear-gradient(100deg,#8f000c,#c9101a);color:#fff3e0;box-shadow:0 8px 18px -10px #7a0009}
+.step.has button{color:#fff3e0}.step.has button:last-child{background:#ffcb3d;color:#330906}
+@media(hover:hover){.step.has button:first-child:hover{background:#ffffff26}}
+
+/* Send: the plane waits, then leaves only when the request has really gone */
+.send{position:relative;overflow:hidden;gap:10px;min-width:216px}
+.send svg{flex:none;width:20px;height:20px}
+.send:disabled{cursor:default}
+.send .ok{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px;opacity:0;transform:translateY(100%)}
+.send .ok path{stroke-dasharray:24;stroke-dashoffset:24}
+.send .go{display:flex;align-items:center;gap:10px}
+@media(hover:hover){.send:not(:disabled):hover .plane{transform:translate(3px,-3px)}}
+.send .plane{transition:transform .45s cubic-bezier(.16,1,.3,1)}
+.send.busy .plane{animation:fx-hover .55s ease-in-out infinite alternate}
+.send.sent .go span{opacity:0;transition:opacity .25s}
+.send.sent .plane{transform:translate(150px,-70px) scale(.9);transition:transform .6s cubic-bezier(.5,-.35,.75,.6)}
+.send.sent .ok{opacity:1;transform:none;transition:transform .55s .42s cubic-bezier(.16,1,.3,1),opacity .3s .42s}
+.send.sent .ok path{stroke-dashoffset:0;transition:stroke-dashoffset .4s .75s}
+@keyframes fx-hover{from{transform:translate(-2px,2px)}to{transform:translate(3px,-3px)}}
+
+/* Share: one button opens into three */
+.share{position:relative;width:168px;height:48px}
+.share>.btn{width:100%;gap:9px}
+.share svg{flex:none;width:20px;height:20px}
+.share .out{position:absolute;inset:0;display:flex;justify-content:space-between;visibility:hidden;transition:visibility 0s .3s}
+.share .out>*{display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:#fff3e0;color:#a0000f;cursor:pointer;opacity:0;transition:transform .55s cubic-bezier(.2,1.25,.4,1),opacity .2s,background .25s}
+.share .out>:first-child{transform:translateX(60px) scale(.7)}.share .out>:nth-child(2){transform:scale(.7)}.share .out>:last-child{transform:translateX(-60px) scale(.7)}
+.share.open>.btn{opacity:0;transform:scaleX(.45);pointer-events:none;visibility:hidden;transition:transform .3s,opacity .2s,visibility 0s .2s}
+.share.open .out{visibility:visible;transition:none}
+.share.open .out>*{opacity:1;transform:none}
+.share .out>.done{background:#ffcb3d}
+@media(hover:hover){.share.open .out>:hover{background:#ffcb3d;transform:translateY(-3px)}}
+.meet .row+.mail{margin-top:18px}
+@media(max-width:480px){.meet .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.meet .row>:first-child{grid-column:1/-1}.meet .row .btn.alt{padding-inline:10px}.share{width:auto}.share .out>*{width:46px;height:46px;margin-top:1px}}
