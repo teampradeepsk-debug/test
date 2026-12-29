@@ -26,7 +26,9 @@ header{position:relative;height:100svh;min-height:560px;overflow:hidden}
 #hero{position:absolute;inset:0;max-width:1320px;margin:auto}
 h1{position:absolute;z-index:1;left:max(5vw,20px);top:50%;transform:translateY(-62%);font-size:clamp(76px,10.6vw,164px);line-height:.92;letter-spacing:-.06em}
 h1 span{display:block;overflow:hidden;padding:.04em .1em .13em 0;margin-bottom:-.13em}h1 i{display:block;font-style:normal}
-#throne{position:absolute;right:max(5vw,20px);bottom:-31svh;height:min(122svh,1280px);width:auto;-webkit-mask:linear-gradient(#000 80%,#0000 99%);mask:linear-gradient(#000 80%,#0000 99%)}
+#throne{position:absolute;right:max(5vw,20px);bottom:-31svh;height:min(122svh,1280px);width:auto}
+/* the photo melts away at the bottom, so scrolling never shows a cut edge */
+#pic{position:absolute;inset:0;overflow:hidden;--m:linear-gradient(#000 74%,#000c 82%,#0006 90%,#0002 95%,#0000 99%);-webkit-mask-image:var(--m);mask-image:var(--m)}
 #say{position:absolute;z-index:2;left:max(5vw,22px);bottom:max(7svh,34px);max-width:430px}
 #say p{font-size:18px;line-height:1.4;text-shadow:0 1px 12px #170305}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
@@ -42,7 +44,7 @@ footer{position:relative;padding:40px 22px 34px;text-align:center;font-size:14px
 #nav.open #pages{display:flex}#pages a{padding:12px 16px;font-size:19px}
 h1{left:20px;top:max(66px,8.5svh);transform:none;font-size:min(21.5vw,11.8svh)}
 #throne{right:-12vw;bottom:-19.5svh;transform-origin:50% 100%;height:min(86svh,184vw)}
-#hero::after{content:'';position:absolute;inset:auto 0 0;height:31%;background:linear-gradient(#17030500,#170305d9 42% 80%,#17030500)}
+#hero::after{content:'';position:absolute;inset:auto 0 0;height:34%;background:linear-gradient(#17030500,#170305b3 38%,#170305a6 62%,#17030500)}
 #say{left:20px;right:20px;bottom:24px}#say .btn{padding:0 18px;font-size:16px}#say p{font-size:17px}
 #skip{top:max(14px,env(safe-area-inset-top));bottom:auto;right:104px}
 }
