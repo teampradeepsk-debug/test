@@ -11,6 +11,9 @@ const B = [[0, 1.9], [1.9, 5.1], [5.1, 8.5], [8.5, 11.1]], LAND = 11.1, END = 13
 const RED = [[.92, .02, .13], [1, .24, .1], [.62, 0, .16], [.17, .0, .03]],
       GOLD = [[1, .64, .06], [1, .82, .3], [.95, .33, .04], [.3, .08, .01]],
       DUSK = [[.5, .12, .5], [.94, .2, .38], [.24, .08, .42], [.08, .02, .15]];
+const EMBER = [[1, .36, .02], [1, .7, .22], [.78, .1, .02], [.24, .04, .01]],
+      ROSE = [[.86, .02, .3], [1, .36, .3], [.5, 0, .28], [.17, .0, .08]],
+      PLUM = [[.62, .06, .3], [1, .56, .16], [.3, .03, .25], [.12, .01, .08]];
 const WORLD = [RED, RED, GOLD, DUSK, RED];
 
 /* ---------- The lanes: one full-screen shader ---------- */
@@ -136,16 +139,52 @@ let travel = 0, clock = 0;
 const jumps = [1.9, 5.1, 8.5, LAND];
 const warpAt = t => jumps.reduce((m, j) => Math.max(m, t < j ? inn(seg(t, j - .5, j)) : 1 - io(seg(t, j, j + .6))), 0);
 function lanes(t) {
-  if (!U) return;
+  if (!U) { const c = rideLanes().pal, h = v => `rgb(${v.map(x => Math.round(x * 170))})`; cv.style.background = q > .6 ? `radial-gradient(${h(c[3])} 12%,${h(c[2])} 48%,${h(c[0])} 110%)` : ''; return; }
   let k = 0; while (k < 4 && t >= (k < 3 ? B[k + 1][0] : LAND)) k++;
-  const pal = WORLD[k], w = warpAt(t);
-  const dive = inn(seg(t, .9, 1.9)), land = out(seg(t, LAND, LAND + 1.4));
-  const open = t < 1.9 ? 1 - io(seg(t, 1.45, 1.9)) : seg(t, LAND + .02, LAND + .5);
-  const rest = tall ? .37 : .47, ring = t < LAND ? lerp(.3, 2.6, dive) + .03 * t : lerp(2.4, rest, land);
+  let pal = WORLD[k], w = warpAt(t);
+  const dip = inn(seg(t, .9, 1.9)), land = out(seg(t, LAND, LAND + 1.4));
+  let open = t < 1.9 ? 1 - io(seg(t, 1.45, 1.9)) : seg(t, LAND + .02, LAND + .5);
+  const rest = tall ? .37 : .47, ring0 = t < LAND ? lerp(.3, 2.6, dip) + .03 * t : lerp(2.4, rest, land);
+  let ring = ring0, turn = t < LAND ? -.35 + t * .085 + dip * .4 : lerp(.55, tall ? .1 : -.16, land);
+  if (q > .001 && t >= END) { const v = rideLanes(); pal = v.pal; w = v.warp; open = v.open; ring = v.ring; turn = v.spin; }
   gl.uniform2f(U.R, cv.width, cv.height); gl.uniform1f(U.go, travel); gl.uniform1f(U.open, open); gl.uniform1f(U.ring, ring);
-  gl.uniform1f(U.spin, t < LAND ? -.35 + t * .085 + dive * .4 : lerp(.55, tall ? .1 : -.16, land)); gl.uniform1f(U.warp, w); gl.uniform1f(U.clock, clock % 1000); gl.uniform1f(U.tall, tall ? 1 : 0);
+  gl.uniform1f(U.spin, turn); gl.uniform1f(U.warp, w); gl.uniform1f(U.clock, clock % 1000); gl.uniform1f(U.tall, tall ? 1 : 0);
   gl.uniform3fv(U.A, pal[0]); gl.uniform3fv(U.Bc, pal[1]); gl.uniform3fv(U.C, pal[2]); gl.uniform3fv(U.D, pal[3]);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+
+/* ---------- The ride: everything here follows the scroll ---------- */
+const STOPS = [...document.querySelectorAll('.stop')].map(el => ({ el, a: el.querySelector('a'), fly: [...el.querySelectorAll('.fly')] }));
+const TINT = [RED, GOLD, DUSK, EMBER, ROSE, PLUM, RED], FIRST = 1.15, STEP = .85, LASTQ = FIRST + STEP * (STOPS.length - 1);
+const SPOT = { tall: [[-.25, -.31], [.24, -.235], [-.23, .27], [.25, .345]], wide: [[-.34, -.24], [.34, -.2], [-.33, .26], [.34, .27]] };
+let q = 0, rush = 0, dive = 0, diving = -1;
+const want = () => scrollY / H;
+const mixW = (a, b, k) => a.map((c, i) => c.map((v, n) => lerp(v, b[i][n], k)));
+function ride() {
+  STOPS.forEach((b, i) => {
+    const u = (q - FIRST - i * STEP) / STEP, end = i === STOPS.length - 1, on = u > -.5 && (u < .5 || end);
+    b.el.style.visibility = on ? 'visible' : 'hidden'; if (!on) return;
+    const m = Math.min(W, H), D = diving === i ? inn(dive) : 0, go = end ? 0 : inn(seg(u, .24, .5)), come = out(seg(u, -.5, -.16));
+    const s = lerp(.06, .94, come) * (1 + .12 * clamp(u + .5)) * (1 + go * 4.5) * (1 + D * 5), op = seg(u, -.5, -.36) * (end ? 1 : 1 - seg(u, .36, .49)) * (1 - seg(dive, .55, 1) * (diving === i ? 1 : 0));
+    put(b.a, 0, 0, s, (i % 2 ? 2.5 : -4) * (1 - .6 * clamp(u + .5)), op); b.a.style.pointerEvents = op > .6 ? 'auto' : 'none';
+    const sp = tall ? SPOT.tall : SPOT.wide, cat = b.fly.length === 1 && b.fly[0].id === 'cat2', one = b.fly.length === 1;
+    b.fly.forEach((el, k) => {
+      const g = out(seg(u, -.42 + k * .05, -.06 + k * .05)), away = 1 + go * 3 + D * 3 + .16 * Math.max(0, u), tw = (1 - g) * 2.2, c = Math.cos(tw), n = Math.sin(tw);
+      let [x, y] = b.fly.length === 2 ? sp[k ? 2 : 1] : one ? [0, tall ? -.27 : -.3] : sp[k];
+      if (one && !tall) { x = -.33; y = cat ? .02 : -.29; }
+      if (cat) x += (tall ? 1 : .8) * (u < 0 ? -.55 * (1 - g) : 0) + go * .8 + D * .9;
+      const fl = Math.sin(clock * 1.3 + k * 1.9 + i) * 5, X = x * W * (cat ? 1 : g * away), Y = y * H * (cat ? 1 : g * away) + (cat ? 0 : fl);
+      if (cat) put(el, X, Y, lerp(.7, 1, g), 0, seg(g, 0, .3) * (1 - seg(u, .4, .5)));
+      else put(el, X * c - Y * n, X * n + Y * c, lerp(.08, 1, g) * (1 + go * 1.8), (x > 0 ? 5 : -5) + (1 - g) * 40, seg(g, 0, .3) * (1 - (end ? 0 : seg(u, .36, .49))));
+    });
+  });
+  const at = Math.round((q - FIRST) / STEP); $('dots').style.opacity = q > FIRST - .4 ? 1 : 0;
+  [...$('dots').children].forEach((d, i) => d.classList.toggle('on', i <= at));
+}
+function rideLanes() {
+  const f = clamp((q - FIRST) / STEP, 0, STOPS.length - 1), i = Math.min(STOPS.length - 2, Math.floor(f)), pal = mixW(TINT[i], TINT[i + 1], io(seg(f - i, .4, .6)));
+  const near = q < LASTQ ? 1 - Math.min(1, Math.abs(f - i - .5) / .16) : 0;
+  return { pal, open: 1 - io(seg(q, .3, .72)), ring: lerp(tall ? .37 : .47, 2.6, inn(seg(q, 0, .8))), spin: (tall ? .1 : -.16) + q * .34, warp: clamp(Math.max(rush, near * .42 * (q > FIRST ? 1 : 0), io(dive))) };
 }
 
 /* ---------- Clock ---------- */
@@ -156,7 +195,13 @@ function draw() { if (!done || T < END) film(T); lanes(T); }
 function tick(now) {
   raf = 0; const real = last ? (now - last) / 1000 : 0, dt = Math.min(.05, real); last = now;
   if (T < END) { T = Math.min(END, T + dt); if (T >= END) { film(END); finish(); } }
-  clock += dt; travel += dt * (1.1 + 9 * warpAt(T)); draw();
+  clock += dt;
+  const aim = want(), was = q; q += (aim - q) * (1 - Math.exp(-dt * 13)); if (Math.abs(aim - q) < .0004) q = aim;
+  if (q > .25 && T < END) { T = END; film(END); finish(); }
+  const sp = Math.abs(q - was) / Math.max(dt, .004); rush += (clamp((sp - 1.2) / 5, 0, .55) - rush) * Math.min(1, dt * 7);
+  if (diving >= 0) dive = Math.min(1, dive + dt / .62);
+  travel += dt * (1.1 + 9 * warpAt(T) * (q < .3 ? 1 : 0) + dive * 12) + (q - was) * 5; if (q !== was || q > .3) ride(); draw();
+  $('down').classList.toggle('on', done && q < .08);
   /* lower the picture size if this phone can't keep up */
   if (real > .028 && real < .2) { if (++slow > 24 && sharp > .5) { sharp *= .75; slow = 0; size(); } } else slow = Math.max(0, slow - .5);
   if (seen && !document.hidden) raf = requestAnimationFrame(tick);
@@ -171,11 +216,18 @@ const shut = () => { if ($('nav').classList.contains('open')) $('menu').click();
 $('pages').addEventListener('click', shut); addEventListener('keydown', e => { if (e.key === 'Escape') shut(); });
 document.addEventListener('pointerdown', e => { if (!$('nav').contains(e.target)) shut(); });
 document.addEventListener('visibilitychange', wake);
-new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; wake(); }).observe($('top'));
+/* tap a page: dive into the tunnel, then open it */
+STOPS.forEach((b, i) => b.a.addEventListener('click', e => {
+  if (calm || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+  e.preventDefault(); if (diving >= 0) return; diving = i; dive = 0; setTimeout(() => { location.href = b.a.href; }, 640);
+}));
+addEventListener('pageshow', e => { if (e.persisted) { diving = -1; dive = 0; ride(); wake(); } });
+if (window.Ottam && Ottam.mount && !calm) try { Ottam.mount($('cat2').appendChild(document.createElement('div')), 'sprinting'); } catch (e) { /* fine without him */ }
+if (calm) document.documentElement.classList.add('plain');
 new ResizeObserver(() => { size(); if (!raf) { film(T); lanes(T); } }).observe($('top'));
 
 addCat(); size();
 if (still !== null) { T = +still || 0; clock = T; travel = T * 2; film(T); lanes(T); }
-else if (calm || location.hash) { T = END; film(T); finish(); if (calm) { $('skip').hidden = true; clock = 4; lanes(T); } else wake(); }
+else if (calm || location.hash || scrollY > H * .3) { T = END; film(T); finish(); if (calm) { $('skip').hidden = true; clock = 4; lanes(T); } else wake(); }
 else { film(0); (document.fonts ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 800))]) : Promise.resolve()).then(wake); }
 })();
