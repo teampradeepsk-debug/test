@@ -49,3 +49,4 @@
 @media(hover:hover){.share.open .out>:hover{background:#ffcb3d;transform:translateY(-3px)}}
 .meet .row+.mail{margin-top:18px}
 @media(max-width:480px){.meet .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.meet .row>:first-child{grid-column:1/-1}.meet .row .btn.alt{padding-inline:10px}.share{width:auto}.share .out>*{width:46px;height:46px;margin-top:1px}}
+.menu.dd.open .ddlist a:nth-child(7){animation-delay:.18s}.menu.dd.open .ddlist a:nth-child(8){animation-delay:.21s}
