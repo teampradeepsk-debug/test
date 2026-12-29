@@ -172,8 +172,6 @@ $('pages').addEventListener('click', shut); addEventListener('keydown', e => { i
 document.addEventListener('pointerdown', e => { if (!$('nav').contains(e.target)) shut(); });
 document.addEventListener('visibilitychange', wake);
 new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; wake(); }).observe($('top'));
-const rows = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); rows.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
-document.querySelectorAll('#goto li').forEach(li => rows.observe(li));
 new ResizeObserver(() => { size(); if (!raf) { film(T); lanes(T); } }).observe($('top'));
 
 addCat(); size();

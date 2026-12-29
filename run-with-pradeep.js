@@ -115,6 +115,8 @@ h3{margin:0 0 12px;font-size:20px;line-height:1.1;letter-spacing:-.035em}
 .lbf :focus-visible{outline-color:#330906}
 .stage.night .hud,.stage.night .panel{color:#fff3e0;text-shadow:0 1px 3px #1d1238}.stage.night .panel :focus-visible{outline-color:#ffcb3d}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:host([full]) .wrap{padding-top:14px}:host([full]) h2{font-size:clamp(27px,3.4vw,40px)}:host([full]) .intro{margin-bottom:12px}
+@media(min-width:900px){:host([full]) .board,:host([full]) .how{max-width:640px}}
 @media(max-width:600px){.stage{border-radius:0}.edge{padding:0}.hud{top:8px;right:12px;gap:14px;font-size:13px}.toast{top:8px;left:10px;padding:5px 10px;font-size:14px}.panel{gap:8px;padding:34px 0 10px 18px;font-size:15px;line-height:1.35;inset:0 42% 0 0}.panel button{padding:8px 16px}}
 </style>
 <section aria-labelledby="title"><div class="wrap">
@@ -504,7 +506,10 @@ class RunWithPradeep extends HTMLElement {
   /* sizing: the world keeps its own units, so phones and desktops play alike */
   fit() {
     const css = this.el.stage.clientWidth; if (!css) return;
-    this.W = Math.min(1000, Math.max(560, css * 1.35)); this.H = 350; this.ground = this.H - 62; this.px = Math.max(92, this.W * .15);
+    this.W = Math.min(1000, Math.max(560, css * 1.35)); this.H = 350;
+    /* on its own page the game fills the screen */
+    if (this.hasAttribute('full')) this.H = Math.round(Math.min(640, Math.max(350, (innerHeight - (css < 600 ? 214 : 196)) * this.W / css)));
+    this.ground = this.H - 62; this.px = Math.max(92, this.W * .15);
     const k = css / this.W, d = Math.min(2, window.devicePixelRatio || 1), cv = this.el.cv;
     cv.width = Math.round(css * d); cv.height = Math.round(this.H * k * d); cv.style.height = this.H * k + 'px'; this.k = k * d; this.draw();
   }
