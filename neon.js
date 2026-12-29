@@ -171,7 +171,7 @@ function ride() {
     b.fly.forEach((el, k) => {
       const g = out(seg(u, -.42 + k * .05, -.06 + k * .05)), away = 1 + go * 3 + D * 3 + .16 * Math.max(0, u), tw = (1 - g) * 2.2, c = Math.cos(tw), n = Math.sin(tw);
       let [x, y] = b.fly.length === 2 ? sp[k ? 2 : 1] : one ? [0, tall ? -.27 : -.3] : sp[k];
-      if (one && !tall) { x = -.33; y = cat ? .02 : -.29; }
+      if (one && !tall) { x = cat ? -.33 : -.36; y = cat ? .02 : -.33; }
       if (cat) x += (tall ? 1 : .8) * (u < 0 ? -.55 * (1 - g) : 0) + go * .8 + D * .9;
       const fl = Math.sin(clock * 1.3 + k * 1.9 + i) * 5, X = x * W * (cat ? 1 : g * away), Y = y * H * (cat ? 1 : g * away) + (cat ? 0 : fl);
       if (cat) put(el, X, Y, lerp(.7, 1, g), 0, seg(g, 0, .3) * (1 - seg(u, .4, .5)));

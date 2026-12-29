@@ -60,7 +60,7 @@ header{z-index:1;pointer-events:none}header a,header button{pointer-events:auto}
 .stop em{margin-top:20px;padding:14px 26px;border-radius:99px;background:var(--cream);color:#330906;font-style:normal;font-weight:700;font-size:17px;line-height:1.2;transition:background .2s}
 .stop a:hover em{background:var(--gold)}
 .chip{padding:13px 22px;border-radius:99px;background:#170305b3;box-shadow:inset 0 0 0 2px #fff3e080;font-weight:700;font-size:clamp(19px,2.4vmin + .3vw,30px);letter-spacing:-.03em;white-space:nowrap}
-.photo.wide{aspect-ratio:1056/816;width:min(58vmin,420px)}@media(min-width:761px){.photo.wide{width:min(36vmin,340px)}}
+.photo.wide{aspect-ratio:1056/816;width:min(58vmin,420px)}@media(min-width:761px){.photo.wide{width:min(30vmin,300px)}}
 .photo .face{object-position:50% 0;transform:scale(1.75);transform-origin:52% 14%}.photo .shoe{object-position:50% 100%;transform:scale(2.1);transform-origin:66% 97%}
 #cat2{width:min(58vmin,430px);height:min(58vmin,430px)}
 #dots{left:50%;top:auto;bottom:calc(100lvh - 100svh + 20px);position:absolute;display:flex;gap:7px;transform:translateX(-50%);transition:opacity .3s;opacity:0}
