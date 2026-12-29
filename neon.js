@@ -19,7 +19,7 @@ const WORLD = [RED, RED, GOLD, DUSK, RED];
 /* ---------- The lanes: one full-screen shader ---------- */
 const FRAG = `#version 300 es
 precision highp float;
-uniform vec2 R; uniform float go, spin, open, ring, warp, clock, tall; uniform vec3 A, Bc, C, D; out vec4 o;
+uniform vec2 R; uniform float go, spin, open, ring, warp, clock, tall, gate; uniform vec3 A, Bc, C, D; out vec4 o;
 float h1(float n){return fract(sin(n*91.7)*43758.55);}
 /* how far out a point is, measured in running tracks: two straights and two bends */
 float track(vec2 p){float h=.58;p=abs(p);float q=1.-h*h,r=(-h*p.x+sqrt(h*h*p.x*p.x+q*dot(p,p)))/q;return p.x<h*r?p.y:r;}
@@ -32,12 +32,13 @@ void main(){
   float z=1./(r+.055),s=z*1.15+go,w=fwidth(s)*1.2+warp*.25;s+=a*3.;
   float i=mod(floor(s),3.),f=fract(s);
   vec3 c=i<.5?A:i<1.5?Bc:C,n=i<.5?Bc:i<1.5?C:A;
-  c=mix(c,n,smoothstep(1.-w,1.,f)*.5);
+
   float edge=smoothstep(0.,.5,f);
   c*=mix(.42,1.12,edge)*(.72+.4*cos(6.28318*(a*2.+z*.05)+clock*.7));
   float line=smoothstep(.055+w,.02,f)*step(w,.6);
   c=mix(c,vec3(1.,.93,.8)*1.05,line*(.95-.6*warp));
   c+=(i<.5?.16:.0)*smoothstep(.75,1.,f)*Bc;
+  c=mix(c,vec3(1.,.93,.8)*1.05,smoothstep(1.-w*1.1,1.,f)*step(w,.6)*(.95-.6*warp));
   float deep=smoothstep(.0,.42,r);
   c=mix(D,c,mix(deep,1.,warp*.8));
   /* light streaks running along the tunnel */
@@ -50,6 +51,7 @@ void main(){
   float lw=.052*max(ring,.3)/.46,L=(r-ring)/lw,li=floor(L),lf=fract(L),aw=fwidth(L);
   vec3 bg=mix(vec3(.2,.006,.03),vec3(.07,.01,.02),smoothstep(.0,1.2,length(p-vec2(-.25,.2))));
   bg+=vec3(.22,.05,.0)*smoothstep(.9,.0,length(p-vec2(.5,-.35)));
+  bg=mix(bg,c,gate*smoothstep(ring+.004,ring-.05,r));
   float on=step(0.,L)*step(L,8.),body=smoothstep(.08,.08+aw,lf)*smoothstep(.94,.94-aw,lf);
   float t8=li/7.;vec3 lc=t8<.5?mix(vec3(.86,.0,.1),vec3(1.,.38,.08),t8*2.):mix(vec3(1.,.38,.08),vec3(1.,.83,.36),t8*2.-1.);
   float head=fract(a-clock*(.075+.022*h1(li+9.))-h1(li+2.)),lit=pow(head,2.2);
@@ -68,7 +70,7 @@ function boot() {
   gl.attachShader(P, sh(gl.VERTEX_SHADER, '#version 300 es\nvoid main(){vec2 v=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(v*2.-1.,0,1);}'));
   gl.attachShader(P, sh(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(P);
   if (!gl.getProgramParameter(P, gl.LINK_STATUS)) { U = null; return; }
-  gl.useProgram(P); U = {}; for (const n of ['R', 'go', 'spin', 'open', 'ring', 'warp', 'clock', 'tall', 'A', 'Bc', 'C', 'D']) U[n] = gl.getUniformLocation(P, n);
+  gl.useProgram(P); U = {}; for (const n of ['R', 'go', 'spin', 'open', 'ring', 'warp', 'clock', 'tall', 'gate', 'A', 'Bc', 'C', 'D']) U[n] = gl.getUniformLocation(P, n);
 }
 boot();
 if (gl) { cv.addEventListener('webglcontextlost', e => { e.preventDefault(); U = null; }); cv.addEventListener('webglcontextrestored', () => { boot(); size(); }); }
@@ -141,14 +143,14 @@ const warpAt = t => jumps.reduce((m, j) => Math.max(m, t < j ? inn(seg(t, j - .5
 function lanes(t) {
   if (!U) { const c = rideLanes().pal, h = v => `rgb(${v.map(x => Math.round(x * 170))})`; cv.style.background = q > .6 ? `radial-gradient(${h(c[3])} 12%,${h(c[2])} 48%,${h(c[0])} 110%)` : ''; return; }
   let k = 0; while (k < 4 && t >= (k < 3 ? B[k + 1][0] : LAND)) k++;
-  let pal = WORLD[k], w = warpAt(t);
+  let pal = WORLD[k], w = warpAt(t), gate = 0;
   const dip = inn(seg(t, .9, 1.9)), land = out(seg(t, LAND, LAND + 1.4));
   let open = t < 1.9 ? 1 - io(seg(t, 1.45, 1.9)) : seg(t, LAND + .02, LAND + .5);
   const rest = tall ? .37 : .47, ring0 = t < LAND ? lerp(.3, 2.6, dip) + .03 * t : lerp(2.4, rest, land);
   let ring = ring0, turn = t < LAND ? -.35 + t * .085 + dip * .4 : lerp(.55, tall ? .1 : -.16, land);
-  if (q > .001 && t >= END) { const v = rideLanes(); pal = v.pal; w = v.warp; open = v.open; ring = v.ring; turn = v.spin; }
+  if (q > .001 && t >= END) { const v = rideLanes(); pal = v.pal; w = v.warp; gate = v.gate; open = v.open; ring = v.ring; turn = v.spin; }
   gl.uniform2f(U.R, cv.width, cv.height); gl.uniform1f(U.go, travel); gl.uniform1f(U.open, open); gl.uniform1f(U.ring, ring);
-  gl.uniform1f(U.spin, turn); gl.uniform1f(U.warp, w); gl.uniform1f(U.clock, clock % 1000); gl.uniform1f(U.tall, tall ? 1 : 0);
+  gl.uniform1f(U.spin, turn); gl.uniform1f(U.warp, w); gl.uniform1f(U.clock, clock % 1000); gl.uniform1f(U.tall, tall ? 1 : 0); gl.uniform1f(U.gate, gate);
   gl.uniform3fv(U.A, pal[0]); gl.uniform3fv(U.Bc, pal[1]); gl.uniform3fv(U.C, pal[2]); gl.uniform3fv(U.D, pal[3]);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
@@ -160,6 +162,14 @@ const SPOT = { tall: [[-.25, -.31], [.24, -.235], [-.23, .27], [.25, .345]], wid
 let q = 0, rush = 0, dive = 0, diving = -1;
 const want = () => scrollY / H;
 const mixW = (a, b, k) => a.map((c, i) => c.map((v, n) => lerp(v, b[i][n], k)));
+/* the opening screen is pinned: scrolling flies you through it, name first, then the photo */
+function part() {
+  const on = q < .74; $('hero').style.visibility = on ? 'visible' : 'hidden'; $('skip').style.visibility = q < .2 ? 'visible' : 'hidden'; if (!on) return;
+  const h = document.querySelector('h1'), th = $('throne'), n = Math.pow(seg(q, 0, .56), 1.7), p = Math.pow(seg(q, .02, .72), 1.8), s = seg(q, 0, .24);
+  h.style.scale = 1 + n * 3.4; h.style.translate = `${(-n * W * (tall ? .5 : .3)).toFixed(1)}px ${(-n * H * (tall ? .74 : .34)).toFixed(1)}px`; h.style.opacity = 1 - seg(q, .26, .46);
+  th.style.transform = `translate3d(${(p * W * (tall ? 1.35 : .34)).toFixed(1)}px,${(p * H * (tall ? .3 : .5)).toFixed(1)}px,0) scale(${(1 + p * (tall ? 1.3 : 2.1)).toFixed(4)})`; th.style.opacity = 1 - seg(q, .46, .71);
+  $('say').style.transform = `translate3d(0,${(s * s * H * .16).toFixed(1)}px,0)`; $('say').style.opacity = 1 - s; $('say').style.visibility = s < 1 ? '' : 'hidden'; $('hero').style.setProperty('--shade', 1 - s);
+}
 function ride() {
   STOPS.forEach((b, i) => {
     const u = (q - FIRST - i * STEP) / STEP, end = i === STOPS.length - 1, on = u > -.5 && (u < .5 || end);
@@ -184,8 +194,31 @@ function ride() {
 function rideLanes() {
   const f = clamp((q - FIRST) / STEP, 0, STOPS.length - 1), i = Math.min(STOPS.length - 2, Math.floor(f)), pal = mixW(TINT[i], TINT[i + 1], io(seg(f - i, .4, .6)));
   const near = q < LASTQ ? 1 - Math.min(1, Math.abs(f - i - .5) / .16) : 0;
-  return { pal, open: 1 - io(seg(q, .3, .72)), ring: lerp(tall ? .37 : .47, 2.6, inn(seg(q, 0, .8))), spin: (tall ? .1 : -.16) + q * .34, warp: clamp(Math.max(rush, near * .42 * (q > FIRST ? 1 : 0), io(dive))) };
+  return { pal, open: q < .72 ? 1 : 0, gate: io(seg(q, .02, .34)), ring: lerp(tall ? .37 : .47, 3.4, Math.pow(seg(q, 0, .74), 2.1)), spin: (tall ? .1 : -.16) + q * .34, warp: clamp(Math.max(rush, near * .42 * (q > FIRST ? 1 : 0), .5 * Math.sin(Math.PI * seg(q, .3, .95)), io(dive))) };
 }
+
+/* page color follows the tunnel, so the strip behind the phone's address bar blends in */
+let shade = '';
+function tint() {
+  const c = q > .1 ? rideLanes().pal : RED, k = .3 * seg(q, .1, .6), v = `rgb(${c[3].map((d, i) => Math.round(255 * lerp(d * .55, c[0][i] * .62, k)))})`;
+  if (v !== shade) { shade = v; document.documentElement.style.setProperty('--ink2', v); }
+}
+/* when the scroll comes to rest between two pages, glide to the nearer one */
+let touch = false, glide = 0, idle = 0, from = 0;
+const halt = () => { glide++; clearTimeout(idle); };
+function settle() {
+  if (calm || touch || diving >= 0 || !done) return;
+  const now = want(), dir = Math.sign(now - from) || 1, marks = [0, ...STOPS.map((_, i) => FIRST + i * STEP)]; if (now >= LASTQ - .02 || now < .01) { from = now; return; }
+  const i = marks.findIndex((m, k) => now >= m && now < marks[k + 1]), a = marks[i], b = marks[i + 1], k = (now - a) / (b - a);
+  const to = (dir > 0 ? (k > .22 ? b : a) : (k < .78 ? a : b)); from = to; if (Math.abs(to - now) < .012) return;
+  const me = ++glide, y0 = scrollY, y1 = Math.round(to * H), t0 = performance.now(), ms = 380 + 420 * Math.min(1, Math.abs(to - now));
+  const step = t => { if (me !== glide) return; const x = clamp((t - t0) / ms); scrollTo({ top: lerp(y0, y1, io(x)), behavior: 'instant' }); if (x < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+addEventListener('scroll', () => { clearTimeout(idle); idle = setTimeout(settle, 170); }, { passive: true });
+addEventListener('touchstart', () => { touch = true; halt(); }, { passive: true });
+for (const e of ['touchend', 'touchcancel']) addEventListener(e, ev => { if (ev.touches.length) return; touch = false; clearTimeout(idle); idle = setTimeout(settle, 170); }, { passive: true });
+for (const e of ['wheel', 'keydown', 'mousedown']) addEventListener(e, halt, { passive: true });
 
 /* ---------- Clock ---------- */
 const still = new URLSearchParams(location.search).get('t');   // ?t=6 freezes the film at 6 seconds
@@ -200,7 +233,8 @@ function tick(now) {
   if (q > .25 && T < END) { T = END; film(END); finish(); }
   const sp = Math.abs(q - was) / Math.max(dt, .004); rush += (clamp((sp - 1.2) / 5, 0, .55) - rush) * Math.min(1, dt * 7);
   if (diving >= 0) dive = Math.min(1, dive + dt / .62);
-  travel += dt * (1.1 + 9 * warpAt(T) * (q < .3 ? 1 : 0) + dive * 12) + (q - was) * 5; if (q !== was || q > .3) ride(); draw();
+  travel += dt * (1.1 + 9 * warpAt(T) * (q < .3 ? 1 : 0) + dive * 12) + (q - was) * 5; if (done) part(); if (q !== was || q > .3) ride();
+  tint(); draw();
   $('down').classList.toggle('on', done && q < .08);
   /* lower the picture size if this phone can't keep up */
   if (real > .028 && real < .2) { if (++slow > 24 && sharp > .5) { sharp *= .75; slow = 0; size(); } } else slow = Math.max(0, slow - .5);
