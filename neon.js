@@ -1,0 +1,183 @@
+/* Opening film for the test home page. Everything on screen is a function of one clock, T (seconds). */
+(() => {
+'use strict';
+const $ = i => document.getElementById(i), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, k) => a + (b - a) * k;
+const seg = (t, a, b) => clamp((t - a) / (b - a)), out = x => 1 - Math.pow(1 - x, 4), io = x => x * x * (3 - 2 * x), inn = x => x * x * x;
+
+/* ---------- Beats: when each one starts and ends ---------- */
+const B = [[0, 1.9], [1.9, 5.1], [5.1, 8.5], [8.5, 11.1]], LAND = 11.1, END = 13;
+/* each world: three lane colors and the dark behind them */
+const RED = [[.92, .02, .13], [1, .24, .1], [.62, 0, .16], [.17, .0, .03]],
+      GOLD = [[1, .64, .06], [1, .82, .3], [.95, .33, .04], [.3, .08, .01]],
+      DUSK = [[.5, .12, .5], [.94, .2, .38], [.24, .08, .42], [.08, .02, .15]];
+const WORLD = [RED, RED, GOLD, DUSK, RED];
+
+/* ---------- The lanes: one full-screen shader ---------- */
+const FRAG = `#version 300 es
+precision highp float;
+uniform vec2 R; uniform float go, spin, open, ring, warp, clock, tall; uniform vec3 A, Bc, C, D; out vec4 o;
+float h1(float n){return fract(sin(n*91.7)*43758.55);}
+/* how far out a point is, measured in running tracks: two straights and two bends */
+float track(vec2 p){float h=.58;p=abs(p);float q=1.-h*h,r=(-h*p.x+sqrt(h*h*p.x*p.x+q*dot(p,p)))/q;return p.x<h*r?p.y:r;}
+void main(){
+  vec2 p=(gl_FragCoord.xy-.5*R)/min(R.x,R.y);
+  if(tall>.5)p=p.yx;
+  float cs=cos(spin),sn=sin(spin);vec2 q=mat2(cs,-sn,sn,cs)*p;
+  float r=max(track(q),.0015),a=atan(q.y,q.x)/6.28318;
+  /* tunnel */
+  float z=1./(r+.055),s=z*1.15+go,w=fwidth(s)*1.2+warp*.25;s+=a*3.;
+  float i=mod(floor(s),3.),f=fract(s);
+  vec3 c=i<.5?A:i<1.5?Bc:C,n=i<.5?Bc:i<1.5?C:A;
+  c=mix(c,n,smoothstep(1.-w,1.,f)*.5);
+  float edge=smoothstep(0.,.5,f);
+  c*=mix(.42,1.12,edge)*(.72+.4*cos(6.28318*(a*2.+z*.05)+clock*.7));
+  float line=smoothstep(.055+w,.02,f)*step(w,.6);
+  c=mix(c,vec3(1.,.93,.8)*1.05,line*(.95-.6*warp));
+  c+=(i<.5?.16:.0)*smoothstep(.75,1.,f)*Bc;
+  float deep=smoothstep(.0,.42,r);
+  c=mix(D,c,mix(deep,1.,warp*.8));
+  /* light streaks running along the tunnel */
+  float N=84.,k=a*N,id=floor(k),hh=h1(id+3.);
+  float along=fract(hh*7.+z*.09+go*(.22+.2*hh)),len=.12+.3*warp;
+  float st=smoothstep(len,0.,along)*smoothstep(.5,.0,abs(fract(k)-.5)*(3.2-warp*1.6))*step(.58-warp*.35,hh)*smoothstep(.05,.3,r);
+  c+=st*mix(Bc,vec3(1.,.93,.8),.6)*(.75+warp);
+  c=mix(c,mix(Bc,vec3(1.,.93,.82),.55),warp*warp*smoothstep(.75,.0,r)*.8);
+  /* the eight lanes around the opening and the landing */
+  float lw=.052*max(ring,.3)/.46,L=(r-ring)/lw,li=floor(L),lf=fract(L),aw=fwidth(L);
+  vec3 bg=mix(vec3(.2,.006,.03),vec3(.07,.01,.02),smoothstep(.0,1.2,length(p-vec2(-.25,.2))));
+  bg+=vec3(.22,.05,.0)*smoothstep(.9,.0,length(p-vec2(.5,-.35)));
+  float on=step(0.,L)*step(L,8.),body=smoothstep(.08,.08+aw,lf)*smoothstep(.94,.94-aw,lf);
+  float t8=li/7.;vec3 lc=t8<.5?mix(vec3(.86,.0,.1),vec3(1.,.38,.08),t8*2.):mix(vec3(1.,.38,.08),vec3(1.,.83,.36),t8*2.-1.);
+  float head=fract(a-clock*(.075+.022*h1(li+9.))-h1(li+2.)),lit=pow(head,2.2);
+  vec3 h=bg+on*body*lc*(.16+1.0*lit)+on*body*vec3(1.,.93,.8)*smoothstep(.965,1.,head)*.8;
+  h+=lc*.12*lit*smoothstep(3.,0.,abs(L-4.)-4.)*(1.-on);
+  c=mix(c,h,open);
+  c+=(h1(dot(gl_FragCoord.xy,vec2(.071,.113))+fract(clock))-.5)*.022;
+  o=vec4(c,1.);
+}`;
+const cv = $('lanes'), gl = cv.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+let U = null;
+function boot() {
+  if (!gl) return;
+  const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) console.warn(gl.getShaderInfoLog(x)); return x; };
+  const P = gl.createProgram();
+  gl.attachShader(P, sh(gl.VERTEX_SHADER, '#version 300 es\nvoid main(){vec2 v=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(v*2.-1.,0,1);}'));
+  gl.attachShader(P, sh(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(P);
+  if (!gl.getProgramParameter(P, gl.LINK_STATUS)) { U = null; return; }
+  gl.useProgram(P); U = {}; for (const n of ['R', 'go', 'spin', 'open', 'ring', 'warp', 'clock', 'tall', 'A', 'Bc', 'C', 'D']) U[n] = gl.getUniformLocation(P, n);
+}
+boot();
+if (gl) { cv.addEventListener('webglcontextlost', e => { e.preventDefault(); U = null; }); cv.addEventListener('webglcontextrestored', () => { boot(); size(); }); }
+
+let W = 1, H = 1, tall = false, sharp = 1;
+function size() {
+  W = $('top').clientWidth; H = $('top').clientHeight; tall = H > W;
+  const h = cv.clientHeight || H, d = Math.min(devicePixelRatio || 1, 1.75, Math.sqrt(1.3e6 / (W * h))) * sharp;
+  cv.width = Math.round(W * d); cv.height = Math.round(h * d); if (gl) gl.viewport(0, 0, cv.width, cv.height);
+  document.documentElement.style.setProperty('--cw', (tall ? clamp(W * .4, 130, 190) : clamp(W * .135, 128, 196)) + 'px');
+  place();
+}
+
+/* ---------- Where the record cards come to rest ---------- */
+let spots = [];
+function place() {
+  spots = tall
+    ? [[-.24, -.31], [.24, -.31], [-.24, -.195], [.24, -.195], [-.24, .215], [.24, .215], [-.24, .335], [.24, .335]]
+    : [[-.37, -.06], [-.28, -.28], [-.095, -.31], [.095, -.31], [.28, -.28], [.37, -.06], [-.2, .33], [.2, .33]];
+}
+const put = (el, x, y, s, rot, op) => { el.style.opacity = op; el.style.transform = `translate(-50%,-50%) translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) rotate(${rot.toFixed(2)}deg) scale(${s.toFixed(4)})`; };
+const beats = [0, 1, 2, 3].map(i => { const el = $('b' + i); return { el, word: el.querySelector('.word'), num: el.querySelector('.num'), fly: [...el.querySelectorAll('.fly')] }; });
+
+/* photos: [angle in turns, distance from center, when they pass] */
+const PASS = [[.57, .78, .1], [.93, .72, .4], [.42, .74, .75], [.08, .8, 1.05], [.6, .7, 1.4], [.9, .82, 1.7], [.35, .72, 2.0], [.13, .66, .7]];
+const clockText = v => { const m = Math.floor(v / 60), s = v - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(2); };
+
+function film(t) {
+  beats.forEach((b, i) => {
+    const [a, z] = B[i], on = t >= a - .02 && t < z + .05; b.el.style.visibility = on ? 'visible' : 'hidden'; if (!on) return;
+    const u = t - a, d = z - a, m = Math.min(W, H);
+    /* the word rushes in, drifts toward us, then passes the camera */
+    const come = i ? out(seg(u, .12, .85)) : 1, go = inn(seg(u, d - .42, d)), s = lerp(.06, .9, come) * (1 + .13 * u / d) * (1 + go * 5);
+    const op = (i ? seg(u, .1, .32) : 1) * (1 - seg(u, d - .22, d)), lean = [0, -5, 2.5, -3][i] * (1 - .5 * u / d) * come;
+    const fit = Math.min(1, W * .8 / b.word.offsetWidth);
+    put(b.word, 0, 0, s * fit, lean, op);
+    if (b.num) put(b.num, 0, b.word.offsetHeight * fit * s * .74, Math.min(s, 1.4) * Math.min(1, W * .82 / b.num.offsetWidth), lean, op * seg(u, .3, .6));
+    if (i === 1) {
+      $('n1').textContent = clockText(lerp(119, 107.09, io(seg(u, .5, 2.2))));
+      b.fly.forEach((el, k) => {
+        const [an, rad, at] = PASS[k % PASS.length], v = (u - at) / 1.25; if (v <= 0 || v >= 1) { el.style.opacity = 0; return; }
+        const zed = lerp(3.4, .42, 1 - Math.pow(1 - v, 1.35)), x = Math.cos(an * 6.283), y = Math.sin(an * 6.283);
+        put(el, x * rad * m * (tall ? .52 : .85) / zed, y * rad * m * (tall ? 1.05 : .62) * (y > 0 ? 1.4 : 1) / zed, 1.05 / zed, (x > 0 ? 7 : -7) * (1 - v), seg(v, 0, .18) * (1 - seg(v, .86, 1)));
+        el.style.zIndex = Math.round(60 / zed);
+      });
+    }
+    if (i === 2) {
+      $('n2').textContent = Math.min(3, Math.floor(seg(u, .55, 1.75) * 3 + .001));
+      b.fly.forEach((el, k) => {
+        const g = out(seg(u, .25 + k * .1, 1.05 + k * .1)), [x, y] = spots[k], tw = (1 - g) * 2.4, c = Math.cos(tw), n = Math.sin(tw), away = 1 + go * 2.6 + .05 * u;
+        const X = x * W * g * away, Y = y * H * g * away;
+        put(el, X * c - Y * n, X * n + Y * c, lerp(.08, 1, g) * (1 + go * 1.6), (x > 0 ? 3 : -3) + (1 - g) * 50, seg(g, 0, .3) * (1 - seg(u, d - .24, d)));
+      });
+    }
+    if (i === 3) $('n3').textContent = Math.round(10 * io(seg(u, .5, 1.5)));
+  });
+  /* landing */
+  const L = t - LAND, hero = $('hero'); hero.style.visibility = L > 0 ? 'visible' : 'hidden';
+  if (L > 0) {
+    document.querySelectorAll('h1 i').forEach((el, k) => { el.style.transform = `translate3d(0,${(1 - out(seg(L, .2 + k * .11, 1.05 + k * .11))) * 118}%,0)`; });
+    const k = out(seg(L, 0, 1.25)); $('throne').style.opacity = seg(L, 0, .35); $('throne').style.transform = `translate3d(0,${((1 - k) * 9).toFixed(2)}%,0) scale(${lerp(1.18, 1, k).toFixed(4)})`;
+    const q = out(seg(L, .75, 1.5)); $('say').style.opacity = q; $('say').style.transform = `translate3d(0,${(1 - q) * 26}px,0)`;
+  }
+}
+
+/* ---------- Camera through the lanes ---------- */
+let travel = 0, clock = 0;
+const jumps = [1.9, 5.1, 8.5, LAND];
+const warpAt = t => jumps.reduce((m, j) => Math.max(m, t < j ? inn(seg(t, j - .5, j)) : 1 - io(seg(t, j, j + .6))), 0);
+function lanes(t) {
+  if (!U) return;
+  let k = 0; while (k < 4 && t >= (k < 3 ? B[k + 1][0] : LAND)) k++;
+  const pal = WORLD[k], w = warpAt(t);
+  const dive = inn(seg(t, .9, 1.9)), land = out(seg(t, LAND, LAND + 1.4));
+  const open = t < 1.9 ? 1 - io(seg(t, 1.45, 1.9)) : seg(t, LAND + .02, LAND + .5);
+  const rest = tall ? .37 : .47, ring = t < LAND ? lerp(.3, 2.6, dive) + .03 * t : lerp(2.4, rest, land);
+  gl.uniform2f(U.R, cv.width, cv.height); gl.uniform1f(U.go, travel); gl.uniform1f(U.open, open); gl.uniform1f(U.ring, ring);
+  gl.uniform1f(U.spin, t < LAND ? -.35 + t * .085 + dive * .4 : lerp(.55, tall ? .1 : -.16, land)); gl.uniform1f(U.warp, w); gl.uniform1f(U.clock, clock % 1000); gl.uniform1f(U.tall, tall ? 1 : 0);
+  gl.uniform3fv(U.A, pal[0]); gl.uniform3fv(U.Bc, pal[1]); gl.uniform3fv(U.C, pal[2]); gl.uniform3fv(U.D, pal[3]);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+
+/* ---------- Clock ---------- */
+const still = new URLSearchParams(location.search).get('t');   // ?t=6 freezes the film at 6 seconds
+let T = 0, last = 0, raf = 0, seen = true, done = false, slow = 0;
+function finish() { if (done) return; done = true; $('skip').textContent = 'Replay'; if (cat) { cat.destroy(); cat = null; } }
+function draw() { if (!done || T < END) film(T); lanes(T); }
+function tick(now) {
+  raf = 0; const real = last ? (now - last) / 1000 : 0, dt = Math.min(.05, real); last = now;
+  if (T < END) { T = Math.min(END, T + dt); if (T >= END) { film(END); finish(); } }
+  clock += dt; travel += dt * (1.1 + 9 * warpAt(T)); draw();
+  /* lower the picture size if this phone can't keep up */
+  if (real > .028 && real < .2) { if (++slow > 24 && sharp > .5) { sharp *= .75; slow = 0; size(); } } else slow = Math.max(0, slow - .5);
+  if (seen && !document.hidden) raf = requestAnimationFrame(tick);
+}
+const wake = () => { if (!raf && seen && !document.hidden && !calm && still === null) { last = 0; raf = requestAnimationFrame(tick); } };
+let cat = null;
+const addCat = () => { if (!cat && window.Ottam && Ottam.mount && !calm) try { cat = Ottam.mount($('cat').appendChild(Object.assign(document.createElement('div'), { style: 'width:100%;height:100%' })), 'sprinting'); } catch (e) { cat = null; } };
+
+$('skip').onclick = () => { if (done) { done = false; T = 0; addCat(); $('skip').textContent = 'Skip'; } else { T = LAND + .3; } wake(); };
+$('menu').onclick = () => { const on = $('nav').classList.toggle('open'); $('menu').setAttribute('aria-expanded', on); $('menu').textContent = on ? 'Close' : 'Menu'; };
+const shut = () => { if ($('nav').classList.contains('open')) $('menu').click(); };
+$('pages').addEventListener('click', shut); addEventListener('keydown', e => { if (e.key === 'Escape') shut(); });
+document.addEventListener('pointerdown', e => { if (!$('nav').contains(e.target)) shut(); });
+document.addEventListener('visibilitychange', wake);
+new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; wake(); }).observe($('top'));
+const rows = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); rows.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+document.querySelectorAll('#goto li').forEach(li => rows.observe(li));
+new ResizeObserver(() => { size(); if (!raf) { film(T); lanes(T); } }).observe($('top'));
+
+addCat(); size();
+if (still !== null) { T = +still || 0; clock = T; travel = T * 2; film(T); lanes(T); }
+else if (calm || location.hash) { T = END; film(T); finish(); if (calm) { $('skip').hidden = true; clock = 4; lanes(T); } else wake(); }
+else { film(0); (document.fonts ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 800))]) : Promise.resolve()).then(wake); }
+})();
