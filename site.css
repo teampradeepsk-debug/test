@@ -256,3 +256,19 @@ a{text-decoration-thickness:from-font;text-underline-offset:.2em;transition:colo
 .menu.dd.open{animation:ddopen .6s cubic-bezier(.65,0,.35,1)}
 @media(prefers-reduced-motion:reduce){.menu.dd.open{animation:none}}
 html.calm .menu.dd.open{animation:none}
+/* OTTAM studios page */
+#studios>.in{background:linear-gradient(150deg,var(--glassred,#a0000fdb),#b80d12c7);--edge:#ffd9b859;color:var(--cream)}
+#studios .lede{font-size:clamp(20px,2vw,26px);line-height:1.4;margin-top:clamp(16px,2vw,24px);max-width:30ch}
+#studios .row{margin-top:clamp(24px,3vw,36px)}
+.om{display:grid;place-items:center;width:clamp(72px,8vw,96px);aspect-ratio:1;margin-bottom:clamp(20px,2.4vw,32px);border-radius:24px;background:#cc0013;box-shadow:inset 0 0 0 2px #fff3e040;color:#fff3e0;font:700 clamp(44px,5vw,60px)/1 'Noto Sans Tamil','Latha','Nirmala UI',sans-serif}
+.work{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:clamp(20px,3vw,40px)}
+.job{display:grid;gap:10px;align-content:start;color:inherit;text-decoration:none}
+.job .shot{display:block;aspect-ratio:484/700;overflow:hidden;border-radius:22px;background:#2b0806;box-shadow:0 18px 40px -18px #5a0800a0}
+.job img{display:block;width:100%;height:100%;object-fit:cover;object-position:top;transition:transform .8s cubic-bezier(.16,1,.3,1)}
+.job:hover img,.job:focus-visible img{transform:scale(1.04)}
+.job strong{margin-top:8px;font-size:clamp(22px,2.4vw,30px);line-height:1.15;letter-spacing:-.03em;color:var(--link);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
+.job span:last-child{color:var(--soft)}
+.does{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:clamp(18px,2.4vw,32px);margin:clamp(20px,2.2vw,32px) 0 0}
+.does div{padding-top:16px;border-top:2px solid var(--line)}
+.does dt{font-size:clamp(22px,2.2vw,28px);font-weight:700;letter-spacing:-.03em}.does dd{margin:6px 0 0;color:var(--soft)}
+#hire .row{margin-top:clamp(22px,2.6vw,32px)}

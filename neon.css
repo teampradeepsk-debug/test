@@ -79,3 +79,4 @@ footer{z-index:1}
 .play{background:radial-gradient(circle at 80% 0,#5a0810,#170305 60%)}.play main{padding:0;background:none}.play footer{background:none}
 .play run-with-pradeep{background:none!important;max-width:1280px;margin:auto}
 .home{position:absolute;z-index:5;top:max(12px,env(safe-area-inset-top));right:max(3vw,16px);display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:99px;background:#fff3e01f;font-weight:700;text-decoration:none}.home:hover{background:#fff3e038}
+footer a{color:inherit;text-underline-offset:.2em}

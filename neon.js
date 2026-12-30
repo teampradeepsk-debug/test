@@ -166,7 +166,7 @@ function lanes(t) {
 
 /* ---------- The ride: everything here follows the scroll ---------- */
 const STOPS = [...document.querySelectorAll('.stop')].map(el => ({ el, a: el.querySelector('a'), fly: [...el.querySelectorAll('.fly')] }));
-const TINT = [RED, GOLD, DUSK, EMBER, ROSE, PLUM, RED], FIRST = 1.15, STEP = .85, LASTQ = FIRST + STEP * (STOPS.length - 1);
+const TINT = [RED, GOLD, DUSK, EMBER, ROSE, PLUM, EMBER, RED], FIRST = 1.15, STEP = .85, LASTQ = FIRST + STEP * (STOPS.length - 1);
 const SPOT = { tall: [[-.25, -.31], [.24, -.235], [-.23, .27], [.25, .345]], wide: [[-.34, -.24], [.34, -.2], [-.33, .26], [.34, .27]] };
 let q = 0, rush = 0, dive = 0, diving = -1;
 const want = () => scrollY / H;
