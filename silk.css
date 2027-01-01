@@ -1,0 +1,10 @@
+/* The satin behind every inner page. silk.js draws it; the gradient here shows first, and stays if it can't run. */
+body{background:#170305}
+.sky{height:100lvh;bottom:auto;background:radial-gradient(90% 60% at 12% 8%,#8f000c,#8f000c00),radial-gradient(80% 60% at 95% 70%,#7a1206,#7a120600),#170305}
+.sky>i{display:none}
+#silk{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .9s}#silk.ready{opacity:1}
+/* panels: dark glass with a lit edge; light panels stay nearly solid so the words stay easy to read */
+:root{--glass:light-dark(#fff3e4f7,#1d0705d9);--glassdark:#1f0305b8;--glassred:#2a0306ad;--edge:#ffd9b838}
+.band>.in,run-with-pradeep{box-shadow:0 30px 80px -24px #000a,inset 0 1px 0 #ffe3c45c}
+/* the round menu button needs its own dark ground now */
+.menu.dd:not(.open){background:#170305b8;box-shadow:inset 0 0 0 1.5px #ffd9b84d}
